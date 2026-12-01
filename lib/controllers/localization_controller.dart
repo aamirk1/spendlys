@@ -38,6 +38,14 @@ class LocalizationController extends GetxController {
       tagline: 'Default language',
     ),
     AppLanguageOption(
+      languageCode: 'en',
+      countryCode: 'IN',
+      nativeName: 'Hinglish',
+      englishName: 'Hinglish',
+      badge: 'Hg',
+      tagline: 'Hindi + English (Roman)',
+    ),
+    AppLanguageOption(
       languageCode: 'hi',
       countryCode: 'IN',
       nativeName: 'हिन्दी',

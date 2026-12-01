@@ -37,14 +37,13 @@ class AppSettingsScreen extends StatelessWidget {
                 icon: Icons.language_rounded,
                 title: 'language'.tr,
                 subtitle: Obx(() {
-                  final lang =
-                      localizationController.currentLocale.value.split('_')[0];
-                  String label = 'english'.tr;
-                  if (lang == 'hi') label = 'hindi'.tr;
-                  if (lang == 'mr') label = 'marathi'.tr;
-                  if (lang == 'gu') label = 'gujarati'.tr;
-                  return Text(label,
-                      style: TextStyle(color: Colors.grey.shade500));
+                  final localeKey = localizationController.currentLocale.value;
+                  final match = LocalizationController.supportedLanguages
+                      .firstWhereOrNull((l) => l.localeKey == localeKey);
+                  return Text(
+                    match?.nativeName ?? 'english'.tr,
+                    style: TextStyle(color: Colors.grey.shade500),
+                  );
                 }),
                 onTap: () =>
                     _showLanguageDialog(context, localizationController),
@@ -159,10 +158,14 @@ class AppSettingsScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
-            _languageOption('english'.tr, 'en', 'US', controller),
-            _languageOption('hindi'.tr, 'hi', 'IN', controller),
-            _languageOption('marathi'.tr, 'mr', 'IN', controller),
-            _languageOption('gujarati'.tr, 'gu', 'IN', controller),
+            ...LocalizationController.supportedLanguages.map(
+              (lang) => _languageOption(
+                '${lang.nativeName}${lang.nativeName != lang.englishName ? ' (${lang.englishName})' : ''}',
+                lang.languageCode,
+                lang.countryCode,
+                controller,
+              ),
+            ),
             const SizedBox(height: 20),
           ],
         ),
