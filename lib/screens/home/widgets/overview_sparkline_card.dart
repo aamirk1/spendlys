@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:spendly/res/routes/routes_name.dart';
 import 'pressable_scale.dart';
 import 'sparkline_painter.dart';
 
@@ -11,6 +10,7 @@ class OverviewSparklineCard extends StatelessWidget {
   final IconData icon;
   final double Function() amountObx;
   final List<double> Function() trendDataObx;
+  final VoidCallback? onTap;
 
   const OverviewSparklineCard({
     super.key,
@@ -20,37 +20,33 @@ class OverviewSparklineCard extends StatelessWidget {
     required this.icon,
     required this.amountObx,
     required this.trendDataObx,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return PressableScale(
-      onTap: () {
-        if (title.contains("Income")) {
-          Get.toNamed(RoutesName.viewAllIncome);
-        } else if (title.contains("Expense")) {
-          Get.toNamed(RoutesName.viewAllExpenses);
-        } else if (title.contains("Invoice")) {
-          Get.toNamed(RoutesName.businessHome);
-        } else {
-          Get.toNamed(RoutesName.addLendBorrowView, arguments: {'index': 0});
-        }
-      },
+      onTap: onTap ?? () {},
       child: Container(
         width: 135,
         height: 125,
         padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withOpacity(isDark ? 0.16 : 0.02),
               blurRadius: 10,
               offset: const Offset(0, 4),
             )
           ],
-          border: Border.all(color: Colors.grey.shade100, width: 1),
+          border: Border.all(
+            color:
+                isDark ? Colors.white.withOpacity(0.06) : Colors.grey.shade100,
+            width: 1,
+          ),
         ),
         child: Obx(() {
           final amount = amountObx();
@@ -78,7 +74,7 @@ class OverviewSparklineCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade500,
+                  color: isDark ? Colors.white60 : Colors.grey.shade500,
                 ),
               ),
               const SizedBox(height: 2),

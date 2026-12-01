@@ -15,13 +15,13 @@ class HomeAppBar extends StatelessWidget {
   String getGreeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) {
-      return "Good Morning ☀️";
+      return 'good_morning'.tr;
     } else if (hour < 17) {
-      return "Good Afternoon 🌤️";
+      return 'good_afternoon'.tr;
     } else if (hour < 21) {
-      return "Good Evening 🌆";
+      return 'good_evening'.tr;
     } else {
-      return "Good Night 🌙";
+      return 'good_night'.tr;
     }
   }
 
@@ -72,7 +72,7 @@ class HomeAppBar extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  myUser.name.isNotEmpty ? myUser.name : "Guest User",
+                  myUser.name.isNotEmpty ? myUser.name : 'guest_user'.tr,
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,

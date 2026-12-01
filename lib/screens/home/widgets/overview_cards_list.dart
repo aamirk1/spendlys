@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:spendly/controllers/expenseController.dart';
 import 'package:spendly/controllers/incomeController.dart';
 import 'package:spendly/controllers/loan_controller.dart';
+import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/screens/business/business_home_view.dart';
 import 'overview_sparkline_card.dart';
 
@@ -13,7 +14,8 @@ class OverviewCardsList extends StatelessWidget {
   final ExpenseController expenseController = Get.find<ExpenseController>();
   final IncomeController incomeController = Get.find<IncomeController>();
   final LoanController loanController = Get.find<LoanController>();
-  final BusinessHomeController businessController = Get.find<BusinessHomeController>();
+  final BusinessHomeController businessController =
+      Get.find<BusinessHomeController>();
 
   bool isToday(DateTime date) {
     final now = DateTime.now();
@@ -52,10 +54,11 @@ class OverviewCardsList extends StatelessWidget {
       child: Row(
         children: [
           OverviewSparklineCard(
-            title: "Today's Income",
+            title: 'today_income'.tr,
             color: Colors.green.shade600,
             bgColor: Colors.green.shade50.withOpacity(0.4),
             icon: CupertinoIcons.folder_badge_plus,
+            onTap: () => Get.toNamed(RoutesName.viewAllIncome),
             amountObx: () => incomeController.incomeList
                 .where((e) => isToday(e['date']))
                 .fold(0.0, (sum, e) => sum + e['amount']),
@@ -63,10 +66,11 @@ class OverviewCardsList extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           OverviewSparklineCard(
-            title: "Today's Expense",
+            title: 'today_expense'.tr,
             color: Colors.red.shade600,
             bgColor: Colors.red.shade50.withOpacity(0.4),
             icon: CupertinoIcons.arrow_down_right_circle,
+            onTap: () => Get.toNamed(RoutesName.viewAllExpenses),
             amountObx: () => expenseController.expensesList
                 .where((e) => isToday(e['date']))
                 .fold(0.0, (sum, e) => sum + e['amount']),
@@ -74,19 +78,22 @@ class OverviewCardsList extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           OverviewSparklineCard(
-            title: "Pending Invoices",
+            title: 'pending_invoices'.tr,
             color: Colors.orange.shade700,
             bgColor: Colors.orange.shade50.withOpacity(0.4),
             icon: Icons.receipt_long_rounded,
+            onTap: () => Get.toNamed(RoutesName.invoiceList),
             amountObx: () => businessController.pendingAmount,
             trendDataObx: () => [1.0, 1.2, 1.1, 1.5, 1.3, 1.8, 1.4],
           ),
           const SizedBox(width: 12),
           OverviewSparklineCard(
-            title: "Loan Due",
+            title: 'loan_due'.tr,
             color: Colors.deepPurple.shade600,
             bgColor: Colors.deepPurple.shade50.withOpacity(0.4),
             icon: Icons.history_toggle_off_rounded,
+            onTap: () => Get.toNamed(RoutesName.addLendBorrowView,
+                arguments: {'index': 0}),
             amountObx: () => loanController.totalBorrowed,
             trendDataObx: () => [2.0, 1.8, 2.2, 1.5, 2.0, 1.7, 2.5],
           ),

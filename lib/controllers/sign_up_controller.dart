@@ -499,7 +499,6 @@ class SignUpController extends GetxController {
         box.write("email", myUser.email);
         box.write("name", myUser.name);
         box.write("phoneNumber", myUser.phoneNumber);
-        box.write('hasSeenOnboarding', true);
         box.write("isPremium", myUser.isPremium);
         box.write("referralCode", myUser.referralCode);
         box.write("referredById", myUser.referredById);
@@ -509,7 +508,7 @@ class SignUpController extends GetxController {
         Utils.showSnackbar('Success', 'Account verified successfully',
             isError: false);
 
-        Get.offAllNamed(RoutesName.homeView, arguments: myUser);
+        Get.offAllNamed(RoutesName.languageSelection, arguments: myUser);
       } else {
         throw Exception(response.data['detail'] ?? 'Sync failed');
       }

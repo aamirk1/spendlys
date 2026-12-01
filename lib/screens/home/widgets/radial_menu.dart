@@ -118,7 +118,7 @@ class _RadialMenuOverlayState extends State<RadialMenuOverlay>
         },
       ),
       RadialMenuItem(
-        label: 'Group Splits',
+        label: 'group_splits'.tr,
         icon: CupertinoIcons.person_3_fill,
         color: Colors.deepPurple,
         angle: -math.pi / 6, // -30 degrees (right-top)

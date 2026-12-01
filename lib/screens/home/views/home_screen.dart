@@ -1,16 +1,14 @@
-import 'package:get/get.dart';
-import 'package:spendly/models/myuser.dart';
-import 'package:spendly/screens/ledger/ledger_screen.dart';
-import 'package:spendly/screens/home/views/main_screen.dart';
-import 'package:spendly/screens/home/views/profile_screens/profile_screen.dart';
-import 'package:spendly/screens/business/business_home_view.dart';
-import 'package:spendly/res/routes/routes_name.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:spendly/controllers/payment_controller.dart';
 import 'package:spendly/controllers/sign_in_controller.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:spendly/models/myuser.dart';
+import 'package:spendly/screens/business/business_home_view.dart';
+import 'package:spendly/screens/home/views/main_screen.dart';
+import 'package:spendly/screens/home/views/profile_screens/profile_screen.dart';
 import 'package:spendly/screens/home/widgets/radial_menu.dart';
+import 'package:spendly/screens/ledger/ledger_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,17 +17,21 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   late final MyUser myUser;
   int index = 0;
 
   late final List<Widget> screens;
+  late final AnimationController _tabAnimController;
+  late final Animation<double> _tabFade;
+  late final Animation<Offset> _tabSlide;
 
   @override
   void initState() {
     super.initState();
 
-    // 1. Resolve arguments safely to avoid TypeError: '_Map<String, int>' is not a subtype of 'MyUser'
+    // Resolve arguments safely
     final args = Get.arguments;
     if (args is MyUser) {
       myUser = args;
@@ -42,24 +44,35 @@ class _HomeScreenState extends State<HomeScreen> {
       myUser = MyUser.fromStorage();
     }
 
+    _tabAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+      value: 1.0,
+    );
+    _tabFade = CurvedAnimation(
+      parent: _tabAnimController,
+      curve: Curves.easeOutCubic,
+    );
+    _tabSlide = Tween<Offset>(
+      begin: const Offset(0.02, 0.0),
+      end: Offset.zero,
+    ).animate(_tabFade);
+
     // Always check premium status on home screen load
     final paymentController = Get.put(PaymentController());
     paymentController.checkPremiumStatus();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final box = GetStorage();
-      bool benefitOnboardingShown = box.read("benefitOnboardingShown") ?? false;
-      if (!benefitOnboardingShown) {
-        Get.toNamed(RoutesName.benefitOnboarding);
-      }
-
       // Trigger background silent login and sync asynchronously
       final signInController = Get.find<SignInController>();
       signInController.performBackgroundSilentLogin();
     });
 
     screens = [
-      MainScreen(myUser: myUser),
+      MainScreen(
+        myUser: myUser,
+        onSwitchTab: _switchTab,
+      ),
       const BusinessHomeView(),
       LedgerScreen(myUser: myUser),
       ProfileScreen(myUser: myUser),
@@ -67,63 +80,73 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void dispose() {
+    _tabAnimController.dispose();
+    super.dispose();
+  }
+
+  void _switchTab(int newIndex) {
+    if (newIndex == index) return;
+    setState(() {
+      index = newIndex;
+    });
+    _tabAnimController.forward(from: 0.0);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: SafeArea(
-          top: false,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0D000000), // black ~5% opacity
-                  blurRadius: 20,
-                  offset: Offset(0, -5),
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 20,
+                offset: Offset(0, -5),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+            child: BottomNavigationBar(
+              onTap: _switchTab,
+              currentIndex: index,
+              showSelectedLabels: true,
+              showUnselectedLabels: true,
+              selectedItemColor: Theme.of(context).colorScheme.primary,
+              unselectedItemColor: Theme.of(context).disabledColor,
+              elevation: 0,
+              backgroundColor: Theme.of(context).cardColor,
+              type: BottomNavigationBarType.fixed,
+              items: [
+                BottomNavigationBarItem(
+                  icon: const Icon(CupertinoIcons.house),
+                  activeIcon: const Icon(CupertinoIcons.house_fill),
+                  label: 'home'.tr,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(CupertinoIcons.briefcase),
+                  activeIcon: const Icon(CupertinoIcons.briefcase_fill),
+                  label: 'business'.tr,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(CupertinoIcons.list_bullet),
+                  activeIcon: const Icon(CupertinoIcons.list_bullet_indent),
+                  label: 'ledger'.tr,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(CupertinoIcons.person),
+                  activeIcon: const Icon(CupertinoIcons.person_fill),
+                  label: 'profile'.tr,
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(30)),
-              child: BottomNavigationBar(
-                onTap: (value) {
-                  setState(() {
-                    index = value;
-                  });
-                },
-                currentIndex: index,
-                showSelectedLabels: true,
-                showUnselectedLabels: true,
-                selectedItemColor: Theme.of(context).colorScheme.primary,
-                unselectedItemColor: Theme.of(context).disabledColor,
-                elevation: 0,
-                backgroundColor: Theme.of(context).cardColor,
-                type: BottomNavigationBarType.fixed,
-                items: [
-                  BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.house_fill),
-                    activeIcon: const Icon(CupertinoIcons.house_fill),
-                    label: 'home'.tr,
-                  ),
-                  BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.briefcase),
-                    activeIcon: const Icon(CupertinoIcons.briefcase_fill),
-                    label: 'business'.tr,
-                  ),
-                  BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.list_bullet),
-                    activeIcon: const Icon(CupertinoIcons.list_bullet_indent),
-                    label: 'ledger'.tr,
-                  ),
-                  BottomNavigationBarItem(
-                    icon: const Icon(CupertinoIcons.person),
-                    activeIcon: const Icon(CupertinoIcons.person_fill),
-                    label: 'profile'.tr,
-                  ),
-                ],
-              ),
-            ),
-          )),
+          ),
+        ),
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         heroTag: null,
@@ -145,14 +168,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 end: Alignment.bottomRight,
               ),
             ),
-            child:
-                const Icon(CupertinoIcons.add, color: Colors.white, size: 30),
+            child: const Icon(CupertinoIcons.add, color: Colors.white, size: 30),
           );
         }),
       ),
-      body: IndexedStack(
-        index: index,
-        children: screens,
+      body: FadeTransition(
+        opacity: _tabFade,
+        child: SlideTransition(
+          position: _tabSlide,
+          child: IndexedStack(
+            index: index,
+            children: screens,
+          ),
+        ),
       ),
     );
   }
@@ -162,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       barrierDismissible: true,
       barrierLabel: "Dismiss",
-      barrierColor: Colors.transparent, // Handled by overlay blur animation
+      barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 350),
       pageBuilder: (context, anim1, anim2) {
         return RadialMenuOverlay(myUser: myUser);

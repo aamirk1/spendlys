@@ -24,14 +24,18 @@ class DetailStatsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
         color: theme.cardColor,
         borderRadius: BorderRadius.circular(20),
+        border: isDark
+            ? Border.all(color: Colors.white.withOpacity(0.06))
+            : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withOpacity(isDark ? 0.16 : 0.04),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -47,27 +51,35 @@ class DetailStatsCard extends StatelessWidget {
                 context: context,
                 label: 'Total Bill',
                 value: '₹${totalAmount.toStringAsFixed(0)}',
-                color: Colors.black87,
+                color: isDark ? Colors.white : Colors.black87,
                 icon: Icons.receipt_rounded,
-                iconBgColor: Colors.grey.shade100,
-                iconColor: Colors.grey.shade700,
+                iconBgColor:
+                    isDark ? Colors.white10 : Colors.grey.shade100,
+                iconColor:
+                    isDark ? Colors.white70 : Colors.grey.shade700,
               ),
               _buildStatColumn(
                 context: context,
-                label: 'Collected',
+                label: 'Settled',
                 value: '₹${collected.toStringAsFixed(0)}',
-                color: isCompleted ? Colors.green.shade700 : Colors.blue.shade700,
+                color: isCompleted
+                    ? Colors.green.shade600
+                    : Colors.blue.shade600,
                 icon: Icons.check_circle_rounded,
-                iconBgColor: isCompleted ? Colors.green.shade50 : Colors.blue.shade50,
+                iconBgColor: (isCompleted ? Colors.green : Colors.blue)
+                    .withOpacity(isDark ? 0.18 : 0.1),
                 iconColor: isCompleted ? Colors.green : Colors.blue,
               ),
               _buildStatColumn(
                 context: context,
                 label: 'Remaining',
                 value: '₹${remaining.toStringAsFixed(0)}',
-                color: isCompleted ? Colors.green.shade700 : Colors.orange.shade700,
+                color: isCompleted
+                    ? Colors.green.shade600
+                    : Colors.orange.shade600,
                 icon: Icons.hourglass_empty_rounded,
-                iconBgColor: isCompleted ? Colors.green.shade50 : Colors.orange.shade50,
+                iconBgColor: (isCompleted ? Colors.green : Colors.orange)
+                    .withOpacity(isDark ? 0.18 : 0.1),
                 iconColor: isCompleted ? Colors.green : Colors.orange,
               ),
             ],
@@ -77,7 +89,8 @@ class DetailStatsCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
               value: progress.clamp(0.0, 1.0),
-              backgroundColor: Colors.grey.shade100,
+              backgroundColor:
+                  isDark ? Colors.white10 : Colors.grey.shade100,
               color: isCompleted ? Colors.green : AppColors.primary,
               minHeight: 8,
             ),
@@ -87,17 +100,17 @@ class DetailStatsCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${(progress * 100).toStringAsFixed(0)}% Collected',
-                style: const TextStyle(
+                '${(progress * 100).clamp(0, 100).toStringAsFixed(0)}% Settled',
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: Colors.black87,
+                  color: isDark ? Colors.white : Colors.black87,
                 ),
               ),
               Text(
-                '$paidCount of $totalMembers paid',
+                '$paidCount of $totalMembers settled',
                 style: TextStyle(
-                  color: Colors.grey.shade600,
+                  color: isDark ? Colors.white60 : Colors.grey.shade600,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -119,6 +132,7 @@ class DetailStatsCard extends StatelessWidget {
     required Color iconColor,
   }) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Expanded(
       child: Column(
@@ -135,7 +149,7 @@ class DetailStatsCard extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: Colors.grey.shade500,
+              color: isDark ? Colors.white54 : Colors.grey.shade500,
               fontWeight: FontWeight.w500,
             ),
           ),

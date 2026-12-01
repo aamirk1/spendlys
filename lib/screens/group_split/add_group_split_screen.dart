@@ -1,16 +1,15 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
-import 'package:spendly/res/components/customAppBar.dart';
-import 'package:spendly/utils/colors.dart';
 import 'package:spendly/controllers/group_split_controller.dart';
 import 'package:spendly/models/group_split_model.dart';
 import 'package:spendly/models/myuser.dart';
-import 'package:spendly/utils/utils.dart';
+import 'package:spendly/res/components/customAppBar.dart';
 import 'package:spendly/screens/group_split/widgets/bill_details_card.dart';
-import 'package:spendly/screens/group_split/widgets/split_type_selector.dart';
+import 'package:spendly/screens/group_split/widgets/expense_item_sheet.dart';
 import 'package:spendly/screens/group_split/widgets/member_form_card.dart';
+import 'package:spendly/screens/group_split/widgets/split_type_selector.dart';
+import 'package:spendly/utils/colors.dart';
+import 'package:spendly/utils/utils.dart';
 
 class AddGroupSplitScreen extends StatefulWidget {
   const AddGroupSplitScreen({super.key});
@@ -26,34 +25,32 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
   DateTime _selectedDate = DateTime.now();
   String _splitType = 'equal'; // 'equal', 'unequal', 'percentage'
 
-  // We maintain a list of member controllers
   final List<_MemberFormItem> _memberItems = [];
 
-  // Itemized expenses toggle & list
   bool _useDetailedExpenses = false;
   final List<GroupSplitExpense> _expenseItems = [];
 
   @override
   void initState() {
     super.initState();
-    // Auto add the creator (the user) as the first member
     final myUser = MyUser.fromStorage();
     _addMemberItem(
       name: myUser.name.isEmpty ? 'You' : myUser.name,
       phone: myUser.phoneNumber,
       isCreator: true,
     );
-    // Add one empty member to start with at least 2 members
     _addMemberItem();
-
     _amountController.addListener(_onAmountOrMembersChanged);
   }
 
-  void _addMemberItem(
-      {String name = '', String? phone, bool isCreator = false}) {
+  void _addMemberItem({
+    String name = '',
+    String? phone,
+    bool isCreator = false,
+  }) {
     final nameCtrl = TextEditingController(text: name);
     final phoneCtrl = TextEditingController(text: phone ?? '');
-    final valueCtrl = TextEditingController(); // For unequal/percentage inputs
+    final valueCtrl = TextEditingController();
 
     setState(() {
       _memberItems.add(_MemberFormItem(
@@ -68,11 +65,15 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
 
   void _removeMemberItem(int index) {
     if (_memberItems[index].isCreator) {
-      Utils.showSnackbar('Warning', 'You cannot remove yourself from the split',
-          isError: true);
+      Utils.showSnackbar(
+        'Warning',
+        'You cannot remove yourself from the split',
+        isError: true,
+      );
       return;
     }
     setState(() {
+      _memberItems[index].dispose();
       _memberItems.removeAt(index);
     });
     _onAmountOrMembersChanged();
@@ -86,14 +87,47 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
     return total;
   }
 
-  void _addExpenseItem(String name, double amount) {
-    setState(() {
-      _expenseItems.add(GroupSplitExpense(name: name, amount: amount));
-      if (_useDetailedExpenses) {
-        _amountController.text = _calculateTotalExpense().toStringAsFixed(2);
-      }
-    });
-    _recalculateShares();
+  List<Member> _previewMembers() {
+    return _memberItems.asMap().entries.map((entry) {
+      final idx = entry.key;
+      final item = entry.value;
+      final name = item.nameController.text.trim().isEmpty
+          ? (item.isCreator ? 'You' : 'Member #${idx + 1}')
+          : item.nameController.text.trim();
+      final phone = item.phoneController.text.trim();
+      return Member(
+        name: name,
+        phone: phone.isEmpty ? null : phone,
+        shareAmount: item.calculatedShare,
+        paidAmount: 0.0.obs,
+        isPaid: false.obs,
+      );
+    }).toList();
+  }
+
+  void _openAddOrEditExpenseSheet({int? editIndex}) {
+    final members = _previewMembers();
+    final initial = editIndex != null ? _expenseItems[editIndex] : null;
+    ExpenseItemBottomSheet.show(
+      context: context,
+      members: members,
+      groupSplitType: _splitType,
+      initialExpense: initial,
+      onSave: (expense) async {
+        setState(() {
+          if (editIndex != null) {
+            _expenseItems[editIndex] = expense;
+          } else {
+            _expenseItems.add(expense);
+          }
+          if (_useDetailedExpenses) {
+            _amountController.text =
+                _calculateTotalExpense().toStringAsFixed(2);
+          }
+        });
+        _recalculateShares();
+      },
+    );
   }
 
   void _removeExpenseItem(int index) {
@@ -162,7 +196,7 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
+            colorScheme: const ColorScheme.light(
               primary: AppColors.primary,
               onPrimary: Colors.white,
               onSurface: Colors.black,
@@ -179,27 +213,57 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
     }
   }
 
+  bool _hasPerExpenseRules() {
+    return _expenseItems.any(
+      (e) =>
+          (e.splitAmong != null && e.splitAmong!.isNotEmpty) ||
+          (e.memberShares != null && e.memberShares!.isNotEmpty),
+    );
+  }
+
   bool _validateSplits() {
     final double totalAmount = double.tryParse(_amountController.text) ?? 0.0;
+    if (_useDetailedExpenses && _expenseItems.isEmpty) {
+      Utils.showSnackbar(
+        'Error',
+        'Please add at least one expense item or turn off Itemized Expenses',
+        isError: true,
+      );
+      return false;
+    }
     if (totalAmount <= 0) {
-      Utils.showSnackbar('Error', 'Please enter a valid total amount',
-          isError: true);
+      Utils.showSnackbar(
+        'Error',
+        'Please enter a valid total amount',
+        isError: true,
+      );
       return false;
     }
 
     if (_memberItems.length < 2) {
-      Utils.showSnackbar('Error', 'Please add at least one other member',
-          isError: true);
+      Utils.showSnackbar(
+        'Error',
+        'Please add at least one other member',
+        isError: true,
+      );
       return false;
     }
 
-    // Validate that all names are entered
     for (int i = 0; i < _memberItems.length; i++) {
       if (_memberItems[i].nameController.text.trim().isEmpty) {
-        Utils.showSnackbar('Error', 'Member #${i + 1} must have a name',
-            isError: true);
+        Utils.showSnackbar(
+          'Error',
+          'Member #${i + 1} must have a name',
+          isError: true,
+        );
         return false;
       }
+    }
+
+    // When itemized expenses already specify per-expense rules, the backend
+    // computes each member's exact share directly from the expenses.
+    if (_useDetailedExpenses && _hasPerExpenseRules()) {
+      return true;
     }
 
     if (_splitType == 'unequal') {
@@ -207,16 +271,21 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
       for (var item in _memberItems) {
         final val = double.tryParse(item.valueController.text) ?? 0.0;
         if (val <= 0) {
-          Utils.showSnackbar('Error', 'Enter share amount for all members',
-              isError: true);
+          Utils.showSnackbar(
+            'Error',
+            'Enter share amount for all members',
+            isError: true,
+          );
           return false;
         }
         sum += val;
       }
-      if ((sum - totalAmount).abs() > 0.01) {
-        Utils.showSnackbar('Error',
-            'Sum of individual shares (₹${sum.toStringAsFixed(2)}) must equal Total Bill (₹${totalAmount.toStringAsFixed(2)})',
-            isError: true);
+      if ((sum - totalAmount).abs() > 0.05) {
+        Utils.showSnackbar(
+          'Error',
+          'Sum of individual shares (₹${sum.toStringAsFixed(2)}) must equal Total Bill (₹${totalAmount.toStringAsFixed(2)})',
+          isError: true,
+        );
         return false;
       }
     } else if (_splitType == 'percentage') {
@@ -224,16 +293,21 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
       for (var item in _memberItems) {
         final pct = double.tryParse(item.valueController.text) ?? 0.0;
         if (pct <= 0) {
-          Utils.showSnackbar('Error', 'Enter percentage for all members',
-              isError: true);
+          Utils.showSnackbar(
+            'Error',
+            'Enter percentage for all members',
+            isError: true,
+          );
           return false;
         }
         sumPct += pct;
       }
-      if ((sumPct - 100.0).abs() > 0.01) {
-        Utils.showSnackbar('Error',
-            'Sum of percentages ($sumPct%) must equal 100%',
-            isError: true);
+      if ((sumPct - 100.0).abs() > 0.05) {
+        Utils.showSnackbar(
+          'Error',
+          'Sum of percentages ($sumPct%) must equal 100%',
+          isError: true,
+        );
         return false;
       }
     }
@@ -247,15 +321,26 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
 
     _recalculateShares();
 
+    final hasAnyPayer = _expenseItems.any(
+      (e) => e.paidBy != null && e.paidBy!.isNotEmpty,
+    );
+
     final List<Member> membersList = _memberItems.map((item) {
+      final double? pct = _splitType == 'percentage'
+          ? double.tryParse(item.valueController.text.trim())
+          : null;
       return Member(
         name: item.nameController.text.trim(),
         phone: item.phoneController.text.trim().isEmpty
             ? null
             : item.phoneController.text.trim(),
         shareAmount: item.calculatedShare,
-        paidAmount: (item.isCreator ? item.calculatedShare : 0.0).obs,
-        isPaid: item.isCreator.obs, // Creator is marked paid by default
+        percentage: pct,
+        // If itemized expenses track paid_by, backend computes exact paidAmount
+        // and net_balance automatically. Otherwise keep creator marked paid.
+        paidAmount:
+            (!hasAnyPayer && item.isCreator ? item.calculatedShare : 0.0).obs,
+        isPaid: (!hasAnyPayer && item.isCreator).obs,
       );
     }).toList();
 
@@ -267,125 +352,19 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
       splitType: _splitType,
       date: _selectedDate,
       members: RxList<Member>.from(membersList),
-      expenses: RxList<GroupSplitExpense>.from(_expenseItems),
+      expenses: RxList<GroupSplitExpense>.from(
+        _useDetailedExpenses ? _expenseItems : const [],
+      ),
       createdAt: DateTime.now(),
     );
 
     Get.find<GroupSplitController>().addGroupSplit(newSplit);
   }
 
-  void _showAddExpenseDialog() {
-    final nameCtrl = TextEditingController();
-    final amtCtrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Add Expense Item',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: nameCtrl,
-                  decoration: InputDecoration(
-                    labelText: 'Expense Description',
-                    hintText: 'e.g. Hotel, Dinner, Cab',
-                    filled: true,
-                    fillColor: const Color(0xFFF8F9FD),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey.shade200),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey.shade200),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-                    ),
-                  ),
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Please enter description' : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: amtCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: 'Amount (₹)',
-                    hintText: '0.00',
-                    filled: true,
-                    fillColor: const Color(0xFFF8F9FD),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey.shade200),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.grey.shade200),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Please enter amount';
-                    if (double.tryParse(v) == null || double.parse(v) <= 0) return 'Please enter valid amount';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Get.back(),
-                      child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () {
-                        if (formKey.currentState!.validate()) {
-                          _addExpenseItem(
-                            nameCtrl.text.trim(),
-                            double.parse(amtCtrl.text.trim()),
-                          );
-                          Get.back();
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      ),
-                      child: const Text('Add', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -419,7 +398,6 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                         readOnly: _useDetailedExpenses,
                       ),
                       const SizedBox(height: 16),
-                      // Itemized expenses toggle switch
                       Container(
                         decoration: BoxDecoration(
                           color: theme.cardColor,
@@ -431,37 +409,56 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                               offset: const Offset(0, 4),
                             )
                           ],
-                          border: Border.all(color: theme.dividerColor.withOpacity(0.08)),
+                          border: Border.all(
+                            color: theme.dividerColor.withOpacity(0.08),
+                          ),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(8),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          AppColors.primary.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.list_alt_rounded,
+                                      color: AppColors.primary,
+                                      size: 20,
+                                    ),
                                   ),
-                                  child: Icon(Icons.list_alt_rounded, color: AppColors.primary, size: 20),
-                                ),
-                                const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'Itemized Expenses',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Itemized Trip Expenses',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Track who paid, split subset & notes per item',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: theme.disabledColor,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    Text(
-                                      'Add individual expenses for this trip',
-                                      style: TextStyle(fontSize: 11, color: theme.disabledColor),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                ],
+                              ),
                             ),
                             Switch.adaptive(
                               value: _useDetailedExpenses,
@@ -470,7 +467,9 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                                 setState(() {
                                   _useDetailedExpenses = val;
                                   if (val) {
-                                    _amountController.text = _calculateTotalExpense().toStringAsFixed(2);
+                                    _amountController.text =
+                                        _calculateTotalExpense()
+                                            .toStringAsFixed(2);
                                   } else {
                                     _amountController.clear();
                                   }
@@ -481,15 +480,15 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                           ],
                         ),
                       ),
-                      
-                      // Detailed itemized expenses list
                       if (_useDetailedExpenses) ...[
                         const SizedBox(height: 16),
                         Container(
                           decoration: BoxDecoration(
                             color: theme.cardColor,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: theme.dividerColor.withOpacity(0.08)),
+                            border: Border.all(
+                              color: theme.dividerColor.withOpacity(0.08),
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withOpacity(0.03),
@@ -503,20 +502,29 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text(
-                                    'Expenses list',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    'Trip Expenses',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                   TextButton.icon(
-                                    onPressed: _showAddExpenseDialog,
-                                    icon: const Icon(Icons.add_rounded, size: 16),
+                                    onPressed: () =>
+                                        _openAddOrEditExpenseSheet(),
+                                    icon: const Icon(Icons.add_rounded,
+                                        size: 16),
                                     label: const Text('Add Item'),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.primary,
                                       padding: EdgeInsets.zero,
-                                      textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                      textStyle: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -526,41 +534,111 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                                 Center(
                                   child: Text(
                                     'No items added yet. Tap "Add Item" to add trip expenses.',
-                                    style: TextStyle(fontSize: 12, color: theme.disabledColor),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: theme.disabledColor,
+                                    ),
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
                               ] else ...[
                                 const SizedBox(height: 8),
-                                ListView.builder(
+                                ListView.separated(
                                   shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
+                                  physics:
+                                      const NeverScrollableScrollPhysics(),
                                   itemCount: _expenseItems.length,
+                                  separatorBuilder: (_, __) => Divider(
+                                    height: 12,
+                                    color: theme.dividerColor.withOpacity(0.1),
+                                  ),
                                   itemBuilder: (context, index) {
                                     final exp = _expenseItems[index];
-                                    return ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      leading: CircleAvatar(
-                                        backgroundColor: AppColors.primary.withOpacity(0.08),
-                                        child: Icon(Icons.receipt_long_rounded, color: AppColors.primary, size: 16),
-                                      ),
-                                      title: Text(
-                                        exp.name,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                      ),
-                                      trailing: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            '₹${exp.amount.toStringAsFixed(2)}',
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                    return Row(
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 18,
+                                          backgroundColor: AppColors.primary
+                                              .withOpacity(0.1),
+                                          child: const Icon(
+                                            Icons.receipt_long_rounded,
+                                            color: AppColors.primary,
+                                            size: 16,
                                           ),
-                                          const SizedBox(width: 8),
-                                          IconButton(
-                                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
-                                            onPressed: () => _removeExpenseItem(index),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                exp.name,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Wrap(
+                                                spacing: 6,
+                                                runSpacing: 4,
+                                                children: [
+                                                  if (exp.paidBy != null &&
+                                                      exp.paidBy!.isNotEmpty)
+                                                    _miniTag(
+                                                      'Paid by ${exp.paidBy}',
+                                                      Colors.green,
+                                                      isDark,
+                                                    ),
+                                                  _miniTag(
+                                                    (exp.splitAmong == null ||
+                                                            exp.splitAmong!
+                                                                .isEmpty)
+                                                        ? 'All members'
+                                                        : '${exp.splitAmong!.length} members',
+                                                    Colors.blue,
+                                                    isDark,
+                                                  ),
+                                                  if (exp.splitType != null)
+                                                    _miniTag(
+                                                      exp.splitType!
+                                                          .capitalizeFirst!,
+                                                      Colors.purple,
+                                                      isDark,
+                                                    ),
+                                                ],
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                        Text(
+                                          '₹${exp.amount.toStringAsFixed(0)}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(
+                                            Icons.edit_outlined,
+                                            color: AppColors.primary,
+                                            size: 18,
+                                          ),
+                                          onPressed: () =>
+                                              _openAddOrEditExpenseSheet(
+                                                  editIndex: index),
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(
+                                            Icons.delete_outline,
+                                            color: Colors.redAccent,
+                                            size: 18,
+                                          ),
+                                          onPressed: () =>
+                                              _removeExpenseItem(index),
+                                        ),
+                                      ],
                                     );
                                   },
                                 ),
@@ -569,7 +647,6 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                           ),
                         ),
                       ],
-
                       const SizedBox(height: 20),
                       SplitTypeSelector(
                         currentSplitType: _splitType,
@@ -590,17 +667,22 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                               'Members & Shares',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: theme.textTheme.titleMedium?.color ?? AppColors.textPrimary,
+                                color: theme.textTheme.titleMedium?.color ??
+                                    AppColors.textPrimary,
                               ),
                             ),
                           ),
                           TextButton.icon(
                             onPressed: () => _addMemberItem(),
-                            icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                            icon: const Icon(
+                              Icons.add_circle_outline_rounded,
+                              size: 18,
+                            ),
                             label: const Text('Add Member'),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.primary,
-                              textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                              textStyle:
+                                  const TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
                         ],
@@ -634,7 +716,9 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                 decoration: BoxDecoration(
                   color: theme.cardColor,
                   border: Border(
-                    top: BorderSide(color: theme.dividerColor.withOpacity(0.1)),
+                    top: BorderSide(
+                      color: theme.dividerColor.withOpacity(0.1),
+                    ),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -672,6 +756,24 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _miniTag(String text, Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withOpacity(isDark ? 0.18 : 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: color,
         ),
       ),
     );

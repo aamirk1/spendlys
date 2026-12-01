@@ -40,9 +40,9 @@ class PremiumInsightsBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Grow your business with smart insights',
-                        style: TextStyle(
+                      Text(
+                        'grow_business_insights'.tr,
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -50,7 +50,7 @@ class PremiumInsightsBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Track, manage & grow your business better.',
+                        'track_manage_grow'.tr,
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.8),
                           fontSize: 11,
@@ -67,9 +67,9 @@ class PremiumInsightsBanner extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
-                    'See Insights',
-                    style: TextStyle(
+                  child: Text(
+                    'see_insights'.tr,
+                    style: const TextStyle(
                       color: Color(0xFF5E35B1),
                       fontSize: 11,
                       fontWeight: FontWeight.bold,

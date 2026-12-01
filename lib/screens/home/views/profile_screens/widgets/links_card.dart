@@ -37,7 +37,7 @@ class LinksCard extends StatelessWidget {
             const SizedBox(height: 8),
             _buildLinkItem(
               icon: Icons.workspace_premium_rounded,
-              title: "Upgrade to Premium",
+              title: 'upgrade_to_premium'.tr,
               color: const Color(0xFFFFA500), // Classy Amber/Gold
               onPressed: () {
                 Get.toNamed(RoutesName.premiumView);

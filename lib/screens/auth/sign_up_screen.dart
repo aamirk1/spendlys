@@ -113,6 +113,44 @@ class _SignUpScreenState extends State<SignUpScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: GestureDetector(
+                            onTap: () => Get.toNamed(
+                              RoutesName.languageSelection,
+                              arguments: {'fromSettings': true},
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary
+                                    .withOpacity(isDark ? 0.14 : 0.08),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppColors.primary.withOpacity(0.25),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.translate_rounded,
+                                      size: 14, color: AppColors.primary),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'language'.tr,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         // Top Header
                         Center(
                           child: Column(
@@ -130,7 +168,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Join DailyBachat today and track your expenses effortlessly',
+                                'join_subtitle'.tr,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 14,
@@ -175,7 +213,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                               _PremiumField(
                                 controller: controller.nameController,
                                 focusNode: _nameFocus,
-                                label: 'Full Name',
+                                label: 'full_name'.tr,
                                 hint: 'John Doe',
                                 icon: CupertinoIcons.person_fill,
                                 keyboardType: TextInputType.name,
@@ -188,7 +226,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                               _PremiumField(
                                 controller: controller.phoneNumberController,
                                 focusNode: _phoneFocus,
-                                label: 'Mobile Number',
+                                label: 'mobile_number'.tr,
                                 hint: '10-digit number',
                                 icon: CupertinoIcons.phone_fill,
                                 keyboardType: TextInputType.phone,
@@ -208,7 +246,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                               _PremiumField(
                                 controller: controller.emailController,
                                 focusNode: _emailFocus,
-                                label: 'Email Address',
+                                label: 'email_address'.tr,
                                 hint: 'example@mail.com',
                                 icon: CupertinoIcons.mail_solid,
                                 keyboardType: TextInputType.emailAddress,
@@ -230,8 +268,8 @@ class _SignUpScreenState extends State<SignUpScreen>
                               _PremiumField(
                                 controller: controller.referredByController,
                                 focusNode: _referralFocus,
-                                label: 'Referral Code (Optional)',
-                                hint: 'Enter referral code',
+                                label: 'referral_code_optional'.tr,
+                                hint: 'referral_code_hint'.tr,
                                 icon: CupertinoIcons.gift_fill,
                                 keyboardType: TextInputType.text,
                               ),
@@ -241,7 +279,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                               Obx(() => _PremiumField(
                                     controller: controller.passwordController,
                                     focusNode: _passwordFocus,
-                                    label: 'Password',
+                                    label: 'password'.tr,
                                     hint: 'Create a strong password',
                                     icon: CupertinoIcons.lock_fill,
                                     obscureText:
@@ -282,7 +320,7 @@ class _SignUpScreenState extends State<SignUpScreen>
 
                               // Submit Button
                               Obx(() => _PremiumButton(
-                                    text: 'Create Account',
+                                    text: 'create_account'.tr,
                                     isLoading: controller.signUpRequired.value,
                                     onPressed: () async {
                                       if (controller.formKey.currentState!
@@ -300,7 +338,7 @@ class _SignUpScreenState extends State<SignUpScreen>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      "Already have an account? ",
+                                      'already_have_account'.tr,
                                       style: TextStyle(
                                         color: isDark
                                             ? Colors.white38
@@ -312,9 +350,9 @@ class _SignUpScreenState extends State<SignUpScreen>
                                       onTap: () {
                                         Get.offNamed(RoutesName.loginView);
                                       },
-                                      child: const Text(
-                                        'Sign In',
-                                        style: TextStyle(
+                                      child: Text(
+                                        'sign_in'.tr,
+                                        style: const TextStyle(
                                           color: AppColors.primary,
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,

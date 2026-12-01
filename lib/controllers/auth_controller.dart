@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:spendly/controllers/localization_controller.dart';
+import 'package:spendly/models/myuser.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/network/api_client.dart';
 import 'package:spendly/core/network/api_constants.dart';
@@ -116,7 +118,8 @@ class AuthController extends GetxController {
               await syncUserWithBackend(user)
                   .timeout(const Duration(seconds: 20));
               box.write("isLoggedIn", true);
-              Get.offAllNamed(RoutesName.homeView);
+              Get.offAllNamed(RoutesName.languageSelection,
+                  arguments: MyUser.fromStorage());
             }
           } catch (e) {
             AppErrorHandler.handleError(e);
@@ -161,7 +164,8 @@ class AuthController extends GetxController {
         } else {
           Fluttertoast.showToast(msg: "Welcome back!");
         }
-        Get.offAllNamed(RoutesName.homeView);
+        Get.offAllNamed(RoutesName.languageSelection,
+            arguments: MyUser.fromStorage());
       }
     } catch (e) {
       AppErrorHandler.handleError(e, customTitle: "Verification Failed");
@@ -239,7 +243,12 @@ class AuthController extends GetxController {
   Future<void> logout() async {
     _timer?.cancel();
     await _authService.signOut();
+    final savedLocale =
+        box.read<String>(LocalizationController.languageStorageKey);
     box.erase();
+    if (savedLocale != null) {
+      box.write(LocalizationController.languageStorageKey, savedLocale);
+    }
     await _secureStorage.clearAll();
     Get.offAllNamed(RoutesName.loginView);
   }

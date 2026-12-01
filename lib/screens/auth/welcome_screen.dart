@@ -178,10 +178,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                   ),
                                 ],
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Text(
-                                  'Get Started',
-                                  style: TextStyle(
+                                  'get_started'.tr,
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -213,7 +213,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               ),
                               child: Center(
                                 child: Text(
-                                  'Sign In',
+                                  'sign_in'.tr,
                                   style: TextStyle(
                                     color: isDark
                                         ? Colors.white

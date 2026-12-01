@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:spendly/controllers/localization_controller.dart';
 import 'package:spendly/models/myuser.dart';
 import 'package:spendly/services/app_update_service.dart';
 import 'package:spendly/core/services/security_service.dart';
@@ -44,7 +45,12 @@ class SplashController extends GetxController {
       try {
         // Reconstruct MyUser from local storage and navigate immediately
         MyUser myUser = MyUser.fromStorage();
-        Get.offAllNamed(RoutesName.homeView, arguments: myUser);
+        final localizationController = Get.find<LocalizationController>();
+        if (!localizationController.hasSelectedLanguage) {
+          Get.offAllNamed(RoutesName.languageSelection, arguments: myUser);
+        } else {
+          Get.offAllNamed(RoutesName.homeView, arguments: myUser);
+        }
       } catch (e) {
         print("Error reading user from storage: $e");
         Get.offAllNamed(RoutesName.loginView);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:spendly/core/bindings/initial_binding.dart';
 import 'package:spendly/res/routes/routes.dart';
+import 'package:spendly/res/routes/smooth_transition.dart';
 
 import 'package:spendly/controllers/localization_controller.dart';
 import 'package:spendly/controllers/theme_controller.dart';
@@ -35,8 +36,9 @@ class MyApp extends StatelessWidget {
       navigatorObservers: [
         FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance),
       ],
-      // Global: fastest-feeling transition with no jank
-      defaultTransition: Transition.fadeIn,
+      // Global: silky-smooth slide + fade transition across all routes
+      customTransition: SmoothPageTransition(),
+      transitionDuration: const Duration(milliseconds: 300),
       // Remove overscroll glow for a smoother feel
       scrollBehavior: const _NoGlowScrollBehavior(),
       builder: (context, child) {

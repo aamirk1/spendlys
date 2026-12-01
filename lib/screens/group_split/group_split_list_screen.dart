@@ -144,17 +144,11 @@ class GroupSplitListScreen extends GetView<GroupSplitController> {
   Widget _buildSplitCard(BuildContext context, GroupSplit split) {
     final theme = Theme.of(context);
 
-    // Calculate sum of paid shares
-    double collected = 0;
-    for (final member in split.members) {
-      if (member.isPaid.value) {
-        collected += member.shareAmount;
-      }
-    }
-
+    final double collected = split.collectedAmount;
     final double progress =
         split.totalAmount > 0 ? (collected / split.totalAmount) : 0.0;
-    final bool isCompleted = collected >= split.totalAmount;
+    final bool isCompleted =
+        split.totalAmount > 0 && collected >= split.totalAmount - 0.05;
     final String formattedDate = DateFormat('dd MMM yyyy').format(split.date);
 
     return Card(
@@ -186,7 +180,9 @@ class GroupSplitListScreen extends GetView<GroupSplitController> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '$formattedDate • ${split.members.length} members',
+                          split.expenses.isNotEmpty
+                              ? '$formattedDate • ${split.members.length} members • ${split.expenses.length} items'
+                              : '$formattedDate • ${split.members.length} members',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.disabledColor,
                           ),

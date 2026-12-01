@@ -8,6 +8,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:spendly/controllers/localization_controller.dart';
 import 'package:spendly/core/error/app_error_handler.dart';
 import 'package:spendly/models/myuser.dart';
 import 'package:spendly/res/routes/routes_name.dart';
@@ -497,14 +498,13 @@ class SignInController extends GetxController {
     box.write("isPremium", myUser.isPremium);
     box.write("deviceInfo", deviceInfo);
     box.write("fcmToken", fcmToken);
-    box.write("hasSeenOnboarding", true);
     box.write("referralCode", myUser.referralCode);
     box.write("referredById", myUser.referredById);
     box.write("referralCount", myUser.referralCount);
 
     signInRequired.value = false;
 
-    Get.offAllNamed(RoutesName.homeView, arguments: myUser);
+    Get.offAllNamed(RoutesName.languageSelection, arguments: myUser);
   }
 
   Future<String> _getDeviceDetails() async {
@@ -617,7 +617,6 @@ class SignInController extends GetxController {
         box.write("isPremium", myUser.isPremium);
         box.write("deviceInfo", deviceInfo);
         box.write("fcmToken", fcmToken);
-        box.write("hasSeenOnboarding", true);
 
         print("Background silent login successful: ${myUser.userId}");
       } else {
@@ -635,8 +634,13 @@ class SignInController extends GetxController {
     } catch (e) {
       debugPrint("Auth sign out error: $e");
     }
+    final savedLocale =
+        box.read<String>(LocalizationController.languageStorageKey);
     await _secureStorage.clearAll();
     box.erase();
+    if (savedLocale != null) {
+      box.write(LocalizationController.languageStorageKey, savedLocale);
+    }
     Get.deleteAll(); // Dispose non-permanent controllers
     Get.offAllNamed(RoutesName.loginView);
   }

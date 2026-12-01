@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:get/get.dart';
 import 'package:spendly/controllers/expenseController.dart';
 import 'package:spendly/controllers/incomeController.dart';
@@ -9,6 +10,7 @@ import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/screens/business/business_home_view.dart';
 import 'package:spendly/screens/home/widgets/balance_card.dart';
 import 'package:spendly/screens/home/widgets/home_app_bar.dart';
+import 'package:spendly/screens/home/widgets/home_shortcuts_grid.dart';
 import 'package:spendly/screens/home/widgets/overview_cards_list.dart';
 import 'package:spendly/screens/home/widgets/premium_insights_banner.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
@@ -16,8 +18,14 @@ import 'package:spendly/screens/home/widgets/quick_actions_row.dart';
 import 'package:spendly/screens/home/widgets/recent_transactions_list.dart';
 
 class MainScreen extends StatelessWidget {
-  MainScreen({super.key, required this.myUser});
+  MainScreen({
+    super.key,
+    required this.myUser,
+    this.onSwitchTab,
+  });
+
   final MyUser myUser;
+  final ValueChanged<int>? onSwitchTab;
 
   final ExpenseController expenseController = Get.find<ExpenseController>();
   final IncomeController incomeController = Get.find<IncomeController>();
@@ -39,30 +47,47 @@ class MainScreen extends StatelessWidget {
             incomeController.fetchIncomes(forceRefresh: true),
           ]);
         },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              HomeAppBar(myUser: myUser),
-              const SizedBox(height: 20),
-              BalanceCard(),
-              const SizedBox(height: 20),
-              const QuickActionsRow(),
-              const SizedBox(height: 24),
-              _buildOverviewHeader(context),
-              const SizedBox(height: 12),
-              OverviewCardsList(),
-              const SizedBox(height: 24),
-              _buildTransactionHeader(context),
-              const SizedBox(height: 12),
-              RecentTransactionsList(),
-              const SizedBox(height: 24),
-              Obx(() => paymentController.isPremium.value
-                  ? const SizedBox.shrink()
-                  : PremiumInsightsBanner()),
-            ],
+        child: AnimationLimiter(
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: AnimationConfiguration.toStaggeredList(
+                duration: const Duration(milliseconds: 360),
+                childAnimationBuilder: (widget) => SlideAnimation(
+                  verticalOffset: 24.0,
+                  child: FadeInAnimation(child: widget),
+                ),
+                children: [
+                  HomeAppBar(myUser: myUser),
+                  const SizedBox(height: 20),
+                  const BalanceCard(),
+                  const SizedBox(height: 20),
+                  const QuickActionsRow(),
+                  const SizedBox(height: 24),
+                  HomeShortcutsGrid(
+                    myUser: myUser,
+                    onSwitchTab: onSwitchTab,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildOverviewHeader(context),
+                  const SizedBox(height: 12),
+                  OverviewCardsList(),
+                  const SizedBox(height: 24),
+                  _buildTransactionHeader(context),
+                  const SizedBox(height: 12),
+                  RecentTransactionsList(),
+                  const SizedBox(height: 24),
+                  Obx(() => paymentController.isPremium.value
+                      ? const SizedBox.shrink()
+                      : const PremiumInsightsBanner()),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -74,7 +99,7 @@ class MainScreen extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          "Overview",
+          'overview'.tr,
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.bold,
@@ -86,7 +111,7 @@ class MainScreen extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                "View All",
+                'view_all'.tr,
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.indigo.shade600,

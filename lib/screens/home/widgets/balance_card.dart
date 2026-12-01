@@ -23,6 +23,19 @@ class _BalanceCardState extends State<BalanceCard> {
   final RxBool isBalanceVisible = true.obs;
   final RxString selectedFilter = 'This Month'.obs;
 
+  String _filterLabel(String filter) {
+    switch (filter) {
+      case 'This Week':
+        return 'this_week'.tr;
+      case 'This Month':
+        return 'this_month'.tr;
+      case 'This Year':
+        return 'this_year'.tr;
+      default:
+        return filter;
+    }
+  }
+
   bool _isWithinFilter(DateTime date, String filter) {
     final now = DateTime.now();
     switch (filter) {
@@ -170,7 +183,7 @@ class _BalanceCardState extends State<BalanceCard> {
                               return PopupMenuItem<String>(
                                 value: choice,
                                 child: Text(
-                                  choice,
+                                  _filterLabel(choice),
                                   style: const TextStyle(
                                     color: Colors.black87,
                                     fontSize: 13,
@@ -194,7 +207,7 @@ class _BalanceCardState extends State<BalanceCard> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      selectedFilter.value,
+                                      _filterLabel(selectedFilter.value),
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 11,

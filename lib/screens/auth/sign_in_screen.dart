@@ -127,6 +127,44 @@ class _SignInScreenState extends State<SignInScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 16),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: GestureDetector(
+                            onTap: () => Get.toNamed(
+                              RoutesName.languageSelection,
+                              arguments: {'fromSettings': true},
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary
+                                    .withOpacity(isDark ? 0.14 : 0.08),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppColors.primary.withOpacity(0.25),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.translate_rounded,
+                                      size: 14, color: AppColors.primary),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'language'.tr,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         // Top Header
                         Center(
                           child: Column(
@@ -155,7 +193,7 @@ class _SignInScreenState extends State<SignInScreen>
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'DailyBachat',
+                                'app_name'.tr,
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -167,7 +205,7 @@ class _SignInScreenState extends State<SignInScreen>
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Welcome Back 👋',
+                                '${'welcome_back'.tr} 👋',
                                 style: TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w800,
@@ -179,7 +217,7 @@ class _SignInScreenState extends State<SignInScreen>
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Sign in to manage your finances',
+                                'sign_in_subtitle'.tr,
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: isDark
@@ -237,8 +275,8 @@ class _SignInScreenState extends State<SignInScreen>
                               // Login/OTP CTA Button
                               Obx(() => _PremiumButton(
                                     text: controller.isEmailLogin.value
-                                        ? 'Sign In'
-                                        : 'Send OTP',
+                                        ? 'sign_in'.tr
+                                        : 'send_otp'.tr,
                                     isLoading: controller.signInRequired.value,
                                     onPressed: _handleMainAction,
                                   )),
@@ -251,7 +289,7 @@ class _SignInScreenState extends State<SignInScreen>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
-                                      "New to DailyBachat? ",
+                                      'new_to_app'.tr,
                                       style: TextStyle(
                                         color: isDark
                                             ? Colors.white38
@@ -263,9 +301,9 @@ class _SignInScreenState extends State<SignInScreen>
                                       onTap: () {
                                         Get.offNamed(RoutesName.signupView);
                                       },
-                                      child: const Text(
-                                        'Create Account',
-                                        style: TextStyle(
+                                      child: Text(
+                                        'create_account'.tr,
+                                        style: const TextStyle(
                                           color: AppColors.primary,
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
@@ -333,10 +371,10 @@ class _SignInScreenState extends State<SignInScreen>
           ),
           child: Row(
             children: [
-              _buildToggleTab('Email', controller.isEmailLogin.value, () {
+              _buildToggleTab('email_tab'.tr, controller.isEmailLogin.value, () {
                 controller.isEmailLogin.value = true;
               }),
-              _buildToggleTab('Phone / OTP', !controller.isEmailLogin.value,
+              _buildToggleTab('phone_otp_tab'.tr, !controller.isEmailLogin.value,
                   () {
                 controller.isEmailLogin.value = false;
               }),
@@ -398,7 +436,7 @@ class _SignInScreenState extends State<SignInScreen>
         _PremiumField(
           controller: controller.emailController,
           focusNode: _emailFocus,
-          label: 'Email Address',
+          label: 'email_address'.tr,
           hint: 'you@example.com',
           icon: CupertinoIcons.mail_solid,
           keyboardType: TextInputType.emailAddress,
@@ -408,7 +446,7 @@ class _SignInScreenState extends State<SignInScreen>
         Obx(() => _PremiumField(
               controller: controller.passwordController,
               focusNode: _passwordFocus,
-              label: 'Password',
+              label: 'password'.tr,
               hint: 'Enter your password',
               icon: CupertinoIcons.lock_fill,
               obscureText: controller.obscurePassword.value,
@@ -425,9 +463,9 @@ class _SignInScreenState extends State<SignInScreen>
               ),
               trailingAction: GestureDetector(
                 onTap: () => Get.toNamed(RoutesName.forgotPasswordView),
-                child: const Text(
-                  'Forgot?',
-                  style: TextStyle(
+                child: Text(
+                  'forgot_short'.tr,
+                  style: const TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -448,7 +486,7 @@ class _SignInScreenState extends State<SignInScreen>
         _PremiumField(
           controller: controller.phoneController,
           focusNode: _phoneFocus,
-          label: 'Mobile Number',
+          label: 'mobile_number'.tr,
           hint: '10-digit number',
           icon: CupertinoIcons.phone_fill,
           keyboardType: TextInputType.phone,
