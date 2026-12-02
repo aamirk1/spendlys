@@ -51,9 +51,14 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Removes the Android overscroll glow indicator for a silky-smooth scroll feel.
+/// Removes the Android overscroll glow indicator and enables smooth bouncing physics app-wide.
 class _NoGlowScrollBehavior extends ScrollBehavior {
   const _NoGlowScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics();
+  }
 
   @override
   Widget buildOverscrollIndicator(

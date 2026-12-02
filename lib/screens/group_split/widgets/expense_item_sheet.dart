@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:spendly/models/group_split_model.dart';
 import 'package:spendly/utils/colors.dart';
 import 'package:spendly/utils/utils.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
 import 'package:uuid/uuid.dart';
 
 /// Shared bottom sheet for adding or editing a Group Split expense item.
@@ -141,11 +142,13 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
       _overrideSplitType ?? widget.groupSplitType;
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await AnimatedCalendarPicker.showSingleDate(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2020),
+      firstDate: DateTime(2015),
       lastDate: DateTime(2035),
+      title: 'Expense Date',
+      accentColor: AppColors.primary,
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);

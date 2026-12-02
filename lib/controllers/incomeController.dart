@@ -7,6 +7,7 @@ import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/api_service.dart';
 import 'package:spendly/core/services/reminder_notification_service.dart';
 import 'package:get/get.dart';
+import 'package:spendly/utils/category_usage_helper.dart';
 import 'package:spendly/utils/utils.dart';
 
 class IncomeController extends GetxController {
@@ -14,6 +15,7 @@ class IncomeController extends GetxController {
   final descriptionController = TextEditingController();
   var selectedCategory = ''.obs;
   var selectedPaymentMode = 'Cash'.obs;
+  final Rx<DateTime> selectedDate = DateTime.now().obs;
   final List<String> paymentModes = [
     'Cash',
     'Bank Transfer',
@@ -103,6 +105,26 @@ class IncomeController extends GetxController {
   var totalIncome = 0.0.obs;
   var chartData = <Map<String, dynamic>>[].obs;
   var filteredIncomes = <Map<String, dynamic>>[].obs;
+  final RxInt _usageVersion = 0.obs;
+
+  Map<String, int> get categoryUsageCounts {
+    incomeList.length;
+    _usageVersion.value;
+    final userId = Get.isRegistered<AuthService>()
+        ? Get.find<AuthService>().currentUserId
+        : null;
+    return CategoryUsageHelper.getUsageCounts(
+      baseStorageKey: 'income_category_usage',
+      userId: userId,
+      transactions: incomeList,
+    );
+  }
+
+  List<Map<String, dynamic>> get sortedIncomeCategories =>
+      CategoryUsageHelper.sortByUsage(
+        categories: incomeCategories,
+        counts: categoryUsageCounts,
+      );
 
   @override
   void onInit() {
@@ -235,12 +257,20 @@ class IncomeController extends GetxController {
         'category': selectedCategory.value,
         'type': 'income',
         'payment_mode': selectedPaymentMode.value,
-        'date': DateTime.now().toIso8601String(),
+        'date': selectedDate.value.toIso8601String(),
       });
 
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 202) {
+        final usedCategory = selectedCategory.value;
+        CategoryUsageHelper.recordUsage(
+          baseStorageKey: 'income_category_usage',
+          userId: userId,
+          category: usedCategory,
+          transactions: incomeList,
+        );
+        _usageVersion.value++;
         final isOffline = response.statusCode == 202;
         Utils.showSnackbar(
             isOffline ? 'Offline' : 'Success',
@@ -251,6 +281,7 @@ class IncomeController extends GetxController {
         amountController.clear();
         descriptionController.clear();
         selectedCategory.value = '';
+        selectedDate.value = DateTime.now();
         fetchIncomes(forceRefresh: true); // Refresh list
       } else {
         Utils.showSnackbar('Error', 'Failed to add income: ${response.body}');

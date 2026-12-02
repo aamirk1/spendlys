@@ -9,8 +9,13 @@ import 'pressable_scale.dart';
 
 class HomeAppBar extends StatelessWidget {
   final MyUser myUser;
+  final VoidCallback? onShowGuide;
 
-  const HomeAppBar({super.key, required this.myUser});
+  const HomeAppBar({
+    super.key,
+    required this.myUser,
+    this.onShowGuide,
+  });
 
   String getGreeting() {
     final hour = DateTime.now().hour;
@@ -27,72 +32,113 @@ class HomeAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final buttonBg = isDark ? Theme.of(context).cardColor : Colors.white;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            PressableScale(
-              onTap: () =>
-                  Get.toNamed(RoutesName.profileView, arguments: myUser),
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.indigo.shade500,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.indigo.withOpacity(0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    )
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  (myUser.name.isNotEmpty) ? myUser.name[0].toUpperCase() : "?",
-                  style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white),
+        Expanded(
+          child: Row(
+            children: [
+              PressableScale(
+                onTap: () =>
+                    Get.toNamed(RoutesName.profileView, arguments: myUser),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.indigo.shade500,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.indigo.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      )
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    (myUser.name.isNotEmpty)
+                        ? myUser.name[0].toUpperCase()
+                        : "?",
+                    style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  getGreeting(),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      getGreeting(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      myUser.name.isNotEmpty ? myUser.name : 'guest_user'.tr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).textTheme.titleLarge?.color,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      DateFormat('EEEE, d MMM').format(DateTime.now()),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  myUser.name.isNotEmpty ? myUser.name : 'guest_user'.tr,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).textTheme.titleLarge?.color,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  DateFormat('EEEE, d MMM').format(DateTime.now()),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade400,
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
+        const SizedBox(width: 8),
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            if (onShowGuide != null) ...[
+              Tooltip(
+                message: 'Screen Guide',
+                child: PressableScale(
+                  onTap: onShowGuide!,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: buttonBg,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        )
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.help_outline_rounded,
+                      color: Colors.indigo.shade500,
+                      size: 22,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
             PressableScale(
               onTap: () => Get.toNamed(RoutesName.notificationsScreen),
               child: Stack(
@@ -100,7 +146,7 @@ class HomeAppBar extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: buttonBg,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
@@ -111,13 +157,15 @@ class HomeAppBar extends StatelessWidget {
                       ],
                     ),
                     child: Icon(Icons.notifications_none_rounded,
-                        color: Colors.grey.shade800, size: 24),
+                        color: isDark ? Colors.white70 : Colors.grey.shade800,
+                        size: 24),
                   ),
                   Positioned(
                     right: 2,
                     top: 2,
                     child: Obx(() {
-                      final notificationService = Get.find<NotificationService>();
+                      final notificationService =
+                          Get.find<NotificationService>();
                       final unreadCount = notificationService.unreadCount;
                       if (unreadCount == 0) return const SizedBox.shrink();
                       return Container(
@@ -146,7 +194,7 @@ class HomeAppBar extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: buttonBg,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(

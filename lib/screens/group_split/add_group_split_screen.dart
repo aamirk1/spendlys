@@ -3,13 +3,13 @@ import 'package:get/get.dart';
 import 'package:spendly/controllers/group_split_controller.dart';
 import 'package:spendly/models/group_split_model.dart';
 import 'package:spendly/models/myuser.dart';
-import 'package:spendly/res/components/customAppBar.dart';
 import 'package:spendly/screens/group_split/widgets/bill_details_card.dart';
 import 'package:spendly/screens/group_split/widgets/expense_item_sheet.dart';
 import 'package:spendly/screens/group_split/widgets/member_form_card.dart';
 import 'package:spendly/screens/group_split/widgets/split_type_selector.dart';
 import 'package:spendly/utils/colors.dart';
 import 'package:spendly/utils/utils.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
 
 class AddGroupSplitScreen extends StatefulWidget {
   const AddGroupSplitScreen({super.key});
@@ -188,23 +188,13 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
   }
 
   Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
+    final DateTime? picked = await AnimatedCalendarPicker.showSingleDate(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      firstDate: DateTime(2015),
+      lastDate: DateTime(2035),
+      title: 'Split Date',
+      accentColor: AppColors.primary,
     );
     if (picked != null && picked != _selectedDate) {
       setState(() {
@@ -368,16 +358,38 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: CustomAppBar(
+      appBar: AppBar(
+        backgroundColor: theme.cardColor,
+        elevation: 0,
+        centerTitle: false,
         leading: IconButton(
           onPressed: () => Get.back(),
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.white,
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: isDark ? Colors.white : Colors.black87,
           ),
         ),
-        backgroundColor: AppColors.primary,
-        title: 'New Group Split',
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'New Group Split',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            Text(
+              'Add members & choose split type',
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark ? Colors.white54 : Colors.grey.shade500,
+              ),
+            ),
+          ],
+        ),
       ),
       body: SafeArea(
         child: Form(

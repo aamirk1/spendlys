@@ -5,6 +5,8 @@ import 'package:spendly/controllers/incomeController.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/screens/auth/components/my_text_field.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
+import 'package:spendly/widgets/dynamic_category_selector.dart';
+import 'package:spendly/widgets/entry_date_selector.dart';
 import '../../utils/colors.dart';
 
 class AddIncome extends StatelessWidget {
@@ -89,6 +91,15 @@ class AddIncome extends StatelessWidget {
                           _buildCategorySelector(context),
                           const SizedBox(height: 16),
                           _buildPaymentModeSelector(context),
+                          const SizedBox(height: 16),
+                          Obx(() => EntryDateSelector(
+                                label: 'Income Date',
+                                selectedDate: controller.selectedDate.value,
+                                accentColor: AppColors.primary,
+                                lastDate: DateTime.now(),
+                                onDateChanged: (d) =>
+                                    controller.selectedDate.value = d,
+                              )),
                           const SizedBox(height: 16),
                           Text(
                             "Description",
@@ -188,57 +199,14 @@ class AddIncome extends StatelessWidget {
   }
 
   Widget _buildCategorySelector(BuildContext context) {
-    return Obx(() {
-      final selectedCategoryData = controller.incomeCategories.firstWhere(
-        (cat) => cat['name'] == controller.selectedCategory.value,
-        orElse: () => <String, dynamic>{},
-      );
-
-      return GestureDetector(
-        onTap: () => _showCategoryPicker(context),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).dividerColor.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade100),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: (selectedCategoryData['color'] as Color?) ??
-                    Colors.grey.shade400,
-                radius: 12,
-                child: Icon(
-                  (selectedCategoryData['icon'] as IconData?) ??
-                      Icons.category_outlined,
-                  color: Colors.white,
-                  size: 14,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                controller.selectedCategory.value.isEmpty
-                    ? 'select_category'.tr
-                    : controller.selectedCategory.value,
-                style: TextStyle(
-                  color: controller.selectedCategory.value.isEmpty
-                      ? Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.color
-                          ?.withOpacity(0.5)
-                      : Theme.of(context).textTheme.bodyLarge?.color,
-                  fontSize: 15,
-                ),
-              ),
-              const Spacer(),
-              const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.grey, size: 20),
-            ],
-          ),
-        ),
-      );
-    });
+    return Obx(() => DynamicCategorySelector(
+          sortedCategories: controller.sortedIncomeCategories,
+          usageCounts: controller.categoryUsageCounts,
+          selectedCategory: controller.selectedCategory.value,
+          onSelected: (name) => controller.selectedCategory.value = name,
+          accentColor: AppColors.primary,
+          pickerTitle: 'select_category'.tr,
+        ));
   }
 
   Widget _buildPaymentModeSelector(BuildContext context) {
@@ -310,100 +278,6 @@ class AddIncome extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  void _showCategoryPicker(BuildContext context) {
-    Get.bottomSheet(
-      Container(
-        height: MediaQuery.of(context).size.height * 0.55,
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: Theme.of(context).dividerColor,
-                    borderRadius: BorderRadius.circular(2))),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Text("select_category".tr,
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).textTheme.titleLarge?.color)),
-            ),
-            Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.all(16),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                  childAspectRatio: 1.1,
-                ),
-                itemCount: controller.incomeCategories.length,
-                itemBuilder: (context, index) {
-                  final category = controller.incomeCategories[index];
-                  return Obx(() {
-                    final isSelected =
-                        controller.selectedCategory.value == category['name'];
-                    return GestureDetector(
-                      onTap: () {
-                        controller.selectedCategory.value = category['name'];
-                        Get.back();
-                      },
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? (category['color'] as Color)
-                                  : (category['color'] as Color)
-                                      .withOpacity(0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(category['icon'] as IconData,
-                                color: isSelected
-                                    ? Colors.white
-                                    : category['color'] as Color,
-                                size: 22),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            category['name'],
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.color,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    );
-                  });
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -21,33 +21,49 @@ import 'dart:ui';
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-  if (message.notification != null) {
+  await GetStorage.init();
+  final title = message.notification?.title ?? message.data['title']?.toString();
+  final body = message.notification?.body ?? message.data['body']?.toString();
+  if (title != null || body != null) {
     final storage = GetStorage();
     final List<dynamic> stored =
-        storage.read<List<dynamic>>('saved_notifications') ?? [];
+        List<dynamic>.from(storage.read<List<dynamic>>('saved_notifications') ?? []);
 
-    final newNotification = {
-      'id': Uuid().v4(),
-      'title': message.notification?.title ?? "No Title",
-      'body': message.notification?.body ?? "No Body",
-      'timestamp': DateTime.now().toIso8601String(),
-      'data': message.data,
-      'isRead': false,
-    };
+    final msgId = message.messageId;
+    final alreadyExists = msgId != null &&
+        stored.any((e) =>
+            e is Map &&
+            (e['id'] == msgId || e['data']?['messageId'] == msgId));
 
-    stored.insert(0, newNotification);
-    await storage.write('saved_notifications', stored);
+    if (!alreadyExists) {
+      final newNotification = {
+        'id': msgId ?? Uuid().v4(),
+        'title': title ?? 'Notification',
+        'body': body ?? '',
+        'timestamp': DateTime.now().toIso8601String(),
+        'data': {
+          ...message.data,
+          if (msgId != null) 'messageId': msgId,
+        },
+        'source': 'push',
+        'isRead': false,
+      };
+
+      stored.insert(0, newNotification);
+      await storage.write('saved_notifications', stored);
+    }
   }
-  print("Handling a background message: ${message.messageId}");
+  debugPrint("Handling a background message: ${message.messageId}");
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Smooth edge-to-edge rendering
+  // Smooth edge-to-edge rendering (Android 15+ compliant without deprecated bar colors)
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.dark,
   ));
 
   // Set timezone to India (IST) for correct reminder scheduling

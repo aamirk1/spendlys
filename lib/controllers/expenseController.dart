@@ -8,6 +8,7 @@ import 'package:spendly/core/services/reminder_notification_service.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spendly/utils/category_usage_helper.dart';
 import 'package:spendly/utils/utils.dart';
 
 class ExpenseController extends GetxController {
@@ -15,6 +16,7 @@ class ExpenseController extends GetxController {
   final descriptionController = TextEditingController();
   var selectedCategory = ''.obs;
   var selectedPaymentMode = 'Cash'.obs;
+  final Rx<DateTime> selectedDate = DateTime.now().obs;
   final List<String> paymentModes = [
     'Cash',
     'Bank Transfer',
@@ -143,6 +145,27 @@ class ExpenseController extends GetxController {
   var isLoading = false.obs;
   var categoryTotals = <String, double>{}.obs;
   var expensesList = <Map<String, dynamic>>[].obs;
+  final RxInt _usageVersion = 0.obs;
+
+  Map<String, int> get categoryUsageCounts {
+    // Touch reactive sources so Obx rebuilds when list or local usage updates
+    expensesList.length;
+    _usageVersion.value;
+    final userId = Get.isRegistered<AuthService>()
+        ? Get.find<AuthService>().currentUserId
+        : null;
+    return CategoryUsageHelper.getUsageCounts(
+      baseStorageKey: 'expense_category_usage',
+      userId: userId,
+      transactions: expensesList,
+    );
+  }
+
+  List<Map<String, dynamic>> get sortedExpenseCategories =>
+      CategoryUsageHelper.sortByUsage(
+        categories: expenseCategories,
+        counts: categoryUsageCounts,
+      );
 
   @override
   void onInit() {
@@ -267,12 +290,20 @@ class ExpenseController extends GetxController {
         'category': selectedCategory.value,
         'type': 'expense',
         'payment_mode': selectedPaymentMode.value,
-        'date': DateTime.now().toIso8601String(),
+        'date': selectedDate.value.toIso8601String(),
       });
 
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 202) {
+        final usedCategory = selectedCategory.value;
+        CategoryUsageHelper.recordUsage(
+          baseStorageKey: 'expense_category_usage',
+          userId: userId,
+          category: usedCategory,
+          transactions: expensesList,
+        );
+        _usageVersion.value++;
         final isOffline = response.statusCode == 202;
         Utils.showSnackbar(
             isOffline ? 'Offline' : 'Success',
@@ -283,6 +314,7 @@ class ExpenseController extends GetxController {
         amountController.clear();
         descriptionController.clear();
         selectedCategory.value = '';
+        selectedDate.value = DateTime.now();
         fetchExpenses(forceRefresh: true); // Refresh list
       } else {
         Utils.showSnackbar('Error', 'Failed to add expense: ${response.body}');

@@ -9,6 +9,7 @@ import 'package:spendly/screens/home/views/main_screen.dart';
 import 'package:spendly/screens/home/views/profile_screens/profile_screen.dart';
 import 'package:spendly/screens/home/widgets/radial_menu.dart';
 import 'package:spendly/screens/ledger/ledger_screen.dart';
+import 'package:spendly/widgets/app_guide_overlay.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,6 +22,13 @@ class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   late final MyUser myUser;
   int index = 0;
+
+  final GlobalKey _fabKey = GlobalKey();
+  final GlobalKey _bottomNavKey = GlobalKey();
+  final GlobalKey<BusinessHomeViewState> _businessKey =
+      GlobalKey<BusinessHomeViewState>();
+  final GlobalKey<LedgerScreenState> _ledgerKey =
+      GlobalKey<LedgerScreenState>();
 
   late final List<Widget> screens;
   late final AnimationController _tabAnimController;
@@ -72,25 +80,39 @@ class _HomeScreenState extends State<HomeScreen>
       MainScreen(
         myUser: myUser,
         onSwitchTab: _switchTab,
+        fabKey: _fabKey,
+        bottomNavKey: _bottomNavKey,
+        autoShowGuide: index == 0,
       ),
-      const BusinessHomeView(),
-      LedgerScreen(myUser: myUser),
+      BusinessHomeView(key: _businessKey),
+      LedgerScreen(key: _ledgerKey, myUser: myUser),
       ProfileScreen(myUser: myUser),
     ];
   }
 
   @override
   void dispose() {
+    AppGuideTour.dismiss();
     _tabAnimController.dispose();
     super.dispose();
   }
 
   void _switchTab(int newIndex) {
     if (newIndex == index) return;
+    AppGuideTour.dismiss();
     setState(() {
       index = newIndex;
     });
     _tabAnimController.forward(from: 0.0);
+    if (newIndex == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _businessKey.currentState?.showGuideIfFirstTime();
+      });
+    } else if (newIndex == 2) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _ledgerKey.currentState?.showGuideIfFirstTime();
+      });
+    }
   }
 
   @override
@@ -99,6 +121,7 @@ class _HomeScreenState extends State<HomeScreen>
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
+          key: _bottomNavKey,
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
             boxShadow: const [
@@ -149,6 +172,7 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
+        key: _fabKey,
         heroTag: null,
         onPressed: () {
           _showActionSheet(context);

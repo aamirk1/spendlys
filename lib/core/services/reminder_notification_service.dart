@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/local_cache_service.dart';
 import 'package:spendly/core/services/notification_service.dart';
@@ -131,8 +130,17 @@ class ReminderNotificationService extends GetxService {
 
   /// Cancel all scheduled reminders for a specific loan (e.g., when paid/deleted).
   Future<void> cancelLoanReminders(String loanId) async {
-    await _plugin.cancel(_loanConfirmId(loanId));
-    await _cancelDueDateReminders(_loanReminderBaseId(loanId));
+    final confirmId = _loanConfirmId(loanId);
+    final baseId = _loanReminderBaseId(loanId);
+    await _plugin.cancel(confirmId);
+    await _cancelDueDateReminders(baseId);
+    if (Get.isRegistered<NotificationService>()) {
+      await Get.find<NotificationService>()
+          .removeScheduledLocalNotificationsByIds([
+        confirmId,
+        for (int i = 0; i <= 7; i++) baseId + i,
+      ]);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -183,8 +191,17 @@ class ReminderNotificationService extends GetxService {
 
   /// Cancel all invoice reminders (e.g., when invoice is marked paid).
   Future<void> cancelInvoiceReminders(String invoiceId) async {
-    await _plugin.cancel(_invoiceConfirmId(invoiceId));
-    await _cancelDueDateReminders(_invoiceReminderBaseId(invoiceId));
+    final confirmId = _invoiceConfirmId(invoiceId);
+    final baseId = _invoiceReminderBaseId(invoiceId);
+    await _plugin.cancel(confirmId);
+    await _cancelDueDateReminders(baseId);
+    if (Get.isRegistered<NotificationService>()) {
+      await Get.find<NotificationService>()
+          .removeScheduledLocalNotificationsByIds([
+        confirmId,
+        for (int i = 0; i <= 7; i++) baseId + i,
+      ]);
+    }
   }
 
   /// Check cache for daily entries (expense, income, lent, borrow) and schedule/reschedule 
@@ -257,8 +274,14 @@ class ReminderNotificationService extends GetxService {
     const baseId = 990000;
 
     // Cancel all scheduled daily reminders first to prevent duplicates
+    final cancelIds = <int>[];
     for (int i = 0; i < 7; i++) {
       await _plugin.cancel(baseId + i);
+      cancelIds.add(baseId + i);
+    }
+    if (Get.isRegistered<NotificationService>()) {
+      await Get.find<NotificationService>()
+          .removeScheduledLocalNotificationsByIds(cancelIds);
     }
 
     // Schedule reminders for the next 7 days
@@ -297,13 +320,28 @@ class ReminderNotificationService extends GetxService {
   // CORE SCHEDULING LOGIC
   // ---------------------------------------------------------------------------
 
-  /// Shows an immediate local notification.
+  /// Shows an immediate local notification and persists it for NotificationsScreen.
   Future<void> _showImmediate({
     required int id,
     required String title,
     required String body,
     String? payload,
   }) async {
+    if (Get.isRegistered<NotificationService>()) {
+      Map<String, dynamic> dataMap = {};
+      if (payload != null) {
+        try {
+          final decoded = jsonDecode(payload);
+          if (decoded is Map) dataMap = Map<String, dynamic>.from(decoded);
+        } catch (_) {}
+      }
+      await Get.find<NotificationService>().recordLocalNotification(
+        title: title,
+        body: body,
+        data: dataMap,
+        dedupeKey: 'local_$id',
+      );
+    }
     await _plugin.show(
       id,
       title,
@@ -371,6 +409,22 @@ class ReminderNotificationService extends GetxService {
     required String body,
     String? payload,
   }) async {
+    if (Get.isRegistered<NotificationService>()) {
+      Map<String, dynamic> dataMap = {};
+      if (payload != null) {
+        try {
+          final decoded = jsonDecode(payload);
+          if (decoded is Map) dataMap = Map<String, dynamic>.from(decoded);
+        } catch (_) {}
+      }
+      await Get.find<NotificationService>().recordScheduledLocalNotification(
+        id: id,
+        title: title,
+        body: body,
+        scheduledTime: scheduledTime.toLocal(),
+        data: dataMap,
+      );
+    }
     try {
       await _plugin.zonedSchedule(
         id,

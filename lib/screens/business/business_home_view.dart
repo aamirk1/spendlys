@@ -6,6 +6,7 @@ import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/api_service.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/services/business_service.dart';
+import 'package:spendly/widgets/app_guide_overlay.dart';
 import 'package:spendly/widgets/business_dialogs.dart';
 import 'package:spendly/utils/utils.dart';
 
@@ -340,12 +341,80 @@ class BusinessHomeController extends GetxController {
   }
 }
 
-class BusinessHomeView extends StatelessWidget {
+class BusinessHomeView extends StatefulWidget {
   const BusinessHomeView({super.key});
 
   @override
+  State<BusinessHomeView> createState() => BusinessHomeViewState();
+}
+
+class BusinessHomeViewState extends State<BusinessHomeView> {
+  final BusinessHomeController controller = Get.put(BusinessHomeController());
+  final GlobalKey _overviewKey = GlobalKey();
+  final GlobalKey _tabsKey = GlobalKey();
+  final GlobalKey _createBtnKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (Navigator.canPop(context)) {
+        showGuideIfFirstTime();
+      }
+    });
+  }
+
+  void showGuideIfFirstTime() {
+    AppGuideTour.showIfFirstTime(
+      context: context,
+      tourId: 'business_home',
+      steps: _buildGuideSteps(),
+    );
+  }
+
+  void showGuide() {
+    AppGuideTour.start(
+      context: context,
+      tourId: 'business_home',
+      steps: _buildGuideSteps(),
+    );
+  }
+
+  List<GuideStep> _buildGuideSteps() {
+    return [
+      GuideStep(
+        targetKey: _createBtnKey,
+        title: 'Quick Create',
+        description:
+            'Tap Create to quickly add a new Invoice, Quotation, Customer, or Product.',
+        icon: Icons.add_circle_outline_rounded,
+        accentColor: const Color(0xFF5F33E1),
+        borderRadius: 12,
+      ),
+      GuideStep(
+        targetKey: _overviewKey,
+        title: 'Business Summary Cards',
+        description:
+            'Track total sales, pending payments, and collected invoice totals for your selected period.',
+        icon: Icons.insights_rounded,
+        accentColor: const Color(0xFF4CAF50),
+        borderRadius: 18,
+      ),
+      GuideStep(
+        targetKey: _tabsKey,
+        title: 'Business Modules',
+        description:
+            'Switch between Invoices, Quotations, Customers, Products, and Payments to manage every part of your business.',
+        icon: Icons.storefront_rounded,
+        accentColor: const Color(0xFF5F33E1),
+        borderRadius: 14,
+      ),
+    ];
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final controller = Get.put(BusinessHomeController());
     const Color primaryColor = Color(0xFF5F33E1); // Deep Purple
     const Color accentColor = Color(0xFFF3EFFF); // Lavender tint
 
@@ -381,6 +450,14 @@ class BusinessHomeView extends StatelessWidget {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.help_outline_rounded,
+                color: primaryColor, size: 21),
+            tooltip: 'Screen Guide',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            onPressed: showGuide,
+          ),
+          IconButton(
             icon: const Icon(Icons.search_rounded,
                 color: Colors.black87, size: 22),
             onPressed: () {
@@ -395,6 +472,7 @@ class BusinessHomeView extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 12.0, top: 10, bottom: 10),
             child: ElevatedButton.icon(
+              key: _createBtnKey,
               onPressed: () => _showCreateQuickSheet(context),
               icon:
                   const Icon(Icons.add_rounded, color: Colors.white, size: 16),
@@ -492,11 +570,17 @@ class BusinessHomeView extends StatelessWidget {
                 const SizedBox(height: 12),
 
                 // 2. Horizontally scrollable summary cards
-                _buildOverviewCards(controller, primaryColor),
+                Container(
+                  key: _overviewKey,
+                  child: _buildOverviewCards(controller, primaryColor),
+                ),
                 const SizedBox(height: 24),
 
                 // 3. Module Tabs Selector
-                _buildModuleSelector(controller, primaryColor),
+                Container(
+                  key: _tabsKey,
+                  child: _buildModuleSelector(controller, primaryColor),
+                ),
                 const SizedBox(height: 16),
 
                 // 4. Search and dynamic segment lists

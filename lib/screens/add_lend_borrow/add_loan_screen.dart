@@ -10,6 +10,8 @@ import '../../controllers/loan_controller.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/utils/colors.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
+import 'package:spendly/widgets/entry_date_selector.dart';
 import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
 
 class AddLoanScreen extends StatefulWidget {
@@ -479,24 +481,15 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   }
 
   Future<void> selectCustomDate(BuildContext context) async {
-    final pickedDate = await showDatePicker(
+    final pickedDate = await AnimatedCalendarPicker.showSingleDate(
       context: context,
       initialDate:
           expectedReturnDate ?? DateTime.now().add(const Duration(days: 30)),
-      firstDate: DateTime(2023),
-      lastDate: DateTime(2030),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: themePrimary,
-              onPrimary: Colors.white,
-              onSurface: Colors.black87,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      firstDate: DateTime(2015),
+      lastDate: DateTime(2035),
+      title: 'Expected Return Date',
+      accentColor: themePrimary,
+      showQuickChips: false,
     );
     if (pickedDate != null) {
       setState(() => expectedReturnDate = pickedDate);
@@ -700,6 +693,17 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         const SizedBox(height: 20),
                         const Divider(height: 1),
                         const SizedBox(height: 20),
+                        EntryDateSelector(
+                          label: 'Transaction Date',
+                          selectedDate: date,
+                          accentColor: themePrimary,
+                          firstDate: DateTime(2015),
+                          lastDate: DateTime.now(),
+                          onDateChanged: (d) => setState(() => date = d),
+                        ),
+                        const SizedBox(height: 20),
+                        const Divider(height: 1),
+                        const SizedBox(height: 20),
                         buildDatePickerCard(context),
                       ],
                     ),
@@ -782,6 +786,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                                 type: type,
                                 paymentMode: paymentMode,
                                 reason: reasonController.text,
+                                date: date,
                                 expectedReturnDate: expectedReturnDate,
                               );
                               await widget.controller.updateLoan(updatedLoan);
@@ -995,6 +1000,7 @@ extension LoanExtension on Loan {
     String? type,
     String? paymentMode,
     String? reason,
+    DateTime? date,
     DateTime? expectedReturnDate,
   }) {
     return Loan(
@@ -1005,7 +1011,7 @@ extension LoanExtension on Loan {
       amount: amount ?? this.amount,
       paidAmount: paidAmount,
       status: status,
-      date: date,
+      date: date ?? this.date,
       expectedReturnDate: expectedReturnDate ?? this.expectedReturnDate,
       type: type ?? this.type,
       paymentMode: paymentMode ?? this.paymentMode,

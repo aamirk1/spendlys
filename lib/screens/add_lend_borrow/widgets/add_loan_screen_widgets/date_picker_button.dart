@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
 
 class DatePickerButton extends StatefulWidget {
   const DatePickerButton({
@@ -39,24 +40,13 @@ class _DatePickerButtonState extends State<DatePickerButton> {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () async {
-          final pickedDate = await showDatePicker(
+          final pickedDate = await AnimatedCalendarPicker.showSingleDate(
             context: context,
             initialDate: _datePickerButton ?? DateTime.now(),
-            firstDate: DateTime(2023),
-            lastDate: DateTime(2030),
-            builder: (BuildContext context, Widget? child) {
-              return Theme(
-                data: ThemeData.light().copyWith(
-                  primaryColor: Colors.indigo.shade500,
-                  hintColor: Colors.indigo.shade500,
-                  colorScheme:
-                      ColorScheme.light(primary: Colors.indigo.shade500),
-                  buttonTheme:
-                      const ButtonThemeData(textTheme: ButtonTextTheme.primary),
-                ),
-                child: child!,
-              );
-            },
+            firstDate: DateTime(2015),
+            lastDate: DateTime(2035),
+            title: 'Select Due Date',
+            accentColor: Colors.indigo.shade500,
           );
           if (pickedDate != null) {
             setState(() {

@@ -10,6 +10,7 @@ import 'package:spendly/utils/utils.dart';
 import 'package:spendly/utils/validators.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:spendly/controllers/user_info_controller.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
 
 class InvoiceItem {
   String description;
@@ -375,13 +376,16 @@ class CreateInvoiceView extends StatelessWidget {
                               StatefulBuilder(builder: (ctx, setSt) {
                                 return InkWell(
                                   onTap: () async {
-                                    final picked = await showDatePicker(
+                                    final picked = await AnimatedCalendarPicker
+                                        .showSingleDate(
                                       context: ctx,
                                       initialDate: controller.selectedDueDate ??
-                                          DateTime.now().add(const Duration(days: 30)),
-                                      firstDate: DateTime.now(),
-                                      lastDate: DateTime(2030),
-                                      helpText: 'Select Invoice Due Date',
+                                          DateTime.now()
+                                              .add(const Duration(days: 30)),
+                                      firstDate: DateTime(2015),
+                                      lastDate: DateTime(2035),
+                                      title: 'Select Invoice Due Date',
+                                      accentColor: primaryColor,
                                     );
                                     if (picked != null) {
                                       setSt(() => controller.selectedDueDate = picked);

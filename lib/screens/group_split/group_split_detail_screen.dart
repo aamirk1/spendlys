@@ -1,11 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:spendly/controllers/group_split_controller.dart';
 import 'package:spendly/models/group_split_model.dart';
-import 'package:spendly/res/components/customAppBar.dart';
 import 'package:spendly/screens/group_split/widgets/detail_header_card.dart';
 import 'package:spendly/screens/group_split/widgets/detail_stats_card.dart';
 import 'package:spendly/screens/group_split/widgets/expense_item_sheet.dart';
@@ -13,6 +13,8 @@ import 'package:spendly/screens/group_split/widgets/member_contribution_tile.dar
 import 'package:spendly/services/whatsapp_service.dart';
 import 'package:spendly/utils/colors.dart';
 import 'package:spendly/utils/utils.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
+import 'package:spendly/widgets/app_guide_overlay.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class GroupSplitDetailScreen extends StatefulWidget {
@@ -26,6 +28,9 @@ class GroupSplitDetailScreen extends StatefulWidget {
 
 class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
   late final GroupSplitController _controller;
+  final GlobalKey _statsKey = GlobalKey();
+  final GlobalKey _addExpenseFabKey = GlobalKey();
+  final GlobalKey _addMemberKey = GlobalKey();
 
   GroupSplit get _split => widget.split;
 
@@ -35,7 +40,59 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
     _controller = Get.find<GroupSplitController>();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshFromBackend();
+      if (!mounted) return;
+      AppGuideTour.showIfFirstTime(
+        context: context,
+        tourId: 'group_split_detail',
+        steps: _buildGuideSteps(),
+      );
     });
+  }
+
+  @override
+  void dispose() {
+    AppGuideTour.dismiss();
+    super.dispose();
+  }
+
+  void _showGuide() {
+    AppGuideTour.start(
+      context: context,
+      tourId: 'group_split_detail',
+      steps: _buildGuideSteps(),
+    );
+  }
+
+  List<GuideStep> _buildGuideSteps() {
+    return [
+      GuideStep(
+        targetKey: _statsKey,
+        title: 'Split Progress & Totals',
+        description:
+            'Shows the total bill amount, how much has been collected, and how much remains across all members.',
+        icon: Icons.pie_chart_outline_rounded,
+        accentColor: AppColors.primary,
+        borderRadius: 20,
+      ),
+      GuideStep(
+        targetKey: _addExpenseFabKey,
+        title: 'Add Itemized Expenses',
+        description:
+            'Tap Add Expense to record an item, select who paid, and split it equally or unequally among selected members.',
+        icon: Icons.receipt_long_rounded,
+        accentColor: AppColors.primary,
+        borderRadius: 28,
+      ),
+      GuideStep(
+        targetKey: _addMemberKey,
+        title: 'Add or Manage Members',
+        description:
+            'Add a new person to this split anytime—balances and settlements update automatically.',
+        icon: Icons.person_add_alt_1_rounded,
+        accentColor: Colors.deepPurple,
+        borderRadius: 12,
+      ),
+    ];
   }
 
   Future<void> _refreshFromBackend() async {
@@ -399,11 +456,14 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                     const SizedBox(height: 12),
                     InkWell(
                       onTap: () async {
-                        final picked = await showDatePicker(
+                        final picked =
+                            await AnimatedCalendarPicker.showSingleDate(
                           context: context,
                           initialDate: selectedDate,
-                          firstDate: DateTime(2020),
+                          firstDate: DateTime(2015),
                           lastDate: DateTime(2035),
+                          title: 'Split Date',
+                          accentColor: AppColors.primary,
                         );
                         if (picked != null) {
                           setDialogState(() => selectedDate = picked);
@@ -710,30 +770,66 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: CustomAppBar(
+      appBar: AppBar(
+        backgroundColor: theme.cardColor,
+        elevation: 0,
+        centerTitle: false,
         leading: IconButton(
           onPressed: () => Get.back(),
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.white,
+          icon: Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: isDark ? Colors.white : Colors.black87,
           ),
         ),
-        backgroundColor: AppColors.primary,
-        title: 'Split Details',
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Split Details',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
+            ),
+            Text(
+              _split.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark ? Colors.white54 : Colors.grey.shade500,
+              ),
+            ),
+          ],
+        ),
         actions: [
+          IconButton(
+            onPressed: _showGuide,
+            tooltip: 'Screen Guide',
+            icon: const Icon(Icons.help_outline_rounded,
+                color: AppColors.primary, size: 22),
+          ),
           IconButton(
             onPressed: _showEditSplitDialog,
             tooltip: 'Edit Split',
-            icon: const Icon(Icons.edit_rounded, color: Colors.white),
+            icon: Icon(
+              Icons.edit_rounded,
+              color: isDark ? Colors.white70 : Colors.black87,
+              size: 20,
+            ),
           ),
           IconButton(
             onPressed: _confirmDelete,
             tooltip: 'Delete Split',
-            icon: const Icon(Icons.delete_outline, color: Colors.white),
+            icon: const Icon(Icons.delete_outline_rounded,
+                color: Colors.redAccent, size: 21),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        key: _addExpenseFabKey,
         onPressed: _openAddExpenseSheet,
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
@@ -767,27 +863,38 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                 child: RefreshIndicator(
                   onRefresh: _refreshFromBackend,
                   color: AppColors.primary,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DetailHeaderCard(
-                          title: _split.title,
-                          formattedDate: formattedDate,
-                          splitType: _split.splitType,
-                        ),
-                        const SizedBox(height: 16),
-                        DetailStatsCard(
-                          totalAmount: _split.totalAmount,
-                          collected: collected,
-                          remaining: remaining,
-                          progress: progress,
-                          isCompleted: isCompleted,
-                          paidCount: paidCount,
-                          totalMembers: _split.members.length,
-                        ),
+                  child: AnimationLimiter(
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: AnimationConfiguration.toStaggeredList(
+                          duration: const Duration(milliseconds: 340),
+                          childAnimationBuilder: (w) => SlideAnimation(
+                            verticalOffset: 20,
+                            child: FadeInAnimation(child: w),
+                          ),
+                          children: [
+                            DetailHeaderCard(
+                              title: _split.title,
+                              formattedDate: formattedDate,
+                              splitType: _split.splitType,
+                              heroTag: 'split_icon_${_split.id}',
+                            ),
+                            const SizedBox(height: 16),
+                            DetailStatsCard(
+                              key: _statsKey,
+                              totalAmount: _split.totalAmount,
+                              collected: collected,
+                              remaining: remaining,
+                              progress: progress,
+                              isCompleted: isCompleted,
+                              paidCount: paidCount,
+                              totalMembers: _split.members.length,
+                            ),
                         if (settlements.isNotEmpty) ...[
                           const SizedBox(height: 20),
                           Padding(
@@ -871,15 +978,20 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4),
-                              child: Text(
-                                'Trip Expenses (${_split.expenses.length})',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Text(
+                                  'Trip Expenses (${_split.expenses.length})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             TextButton.icon(
                               onPressed: _openAddExpenseSheet,
                               icon: const Icon(Icons.add_rounded, size: 18),
@@ -965,16 +1077,22 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4),
-                              child: Text(
-                                'Members & Contributions (${_split.members.length})',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Text(
+                                  'Members & Contributions (${_split.members.length})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             TextButton.icon(
+                              key: _addMemberKey,
                               onPressed: _showAddMemberDialog,
                               icon: const Icon(Icons.person_add_alt_1_rounded,
                                   size: 18),
@@ -1005,6 +1123,8 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                           },
                         ),
                       ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

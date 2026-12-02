@@ -11,6 +11,7 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:spendly/controllers/user_info_controller.dart';
 import 'package:spendly/screens/business/invoice_list.dart';
 import 'package:spendly/screens/business/create_quotation.dart' show QuotationItem;
+import 'package:spendly/widgets/animated_calendar_picker.dart';
 
 class EditInvoiceController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -256,11 +257,18 @@ class EditInvoiceView extends StatelessWidget {
                                 readOnly: true,
                                 style: const TextStyle(fontSize: 14, color: Colors.black87, fontWeight: FontWeight.w500),
                                 onTap: () async {
-                                  DateTime? d = await showDatePicker(
+                                  DateTime? initial = DateTime.now();
+                                  try {
+                                    if (controller.dueDateController.text.isNotEmpty) {
+                                      initial = DateTime.parse(controller.dueDateController.text);
+                                    }
+                                  } catch (_) {}
+                                  DateTime? d = await AnimatedCalendarPicker.showSingleDate(
                                       context: context,
-                                      initialDate: DateTime.now(),
-                                      firstDate: DateTime.now(),
-                                      lastDate: DateTime.now().add(const Duration(days: 365)));
+                                      initialDate: initial!,
+                                      firstDate: DateTime(2015),
+                                      lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+                                      title: 'Select Due Date');
                                   if (d != null) {
                                     controller.dueDateController.text = d.toString().split(" ")[0];
                                   }

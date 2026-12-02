@@ -25,19 +25,26 @@ class DetailStatsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final clampedProgress = progress.clamp(0.0, 1.0);
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: theme.cardColor,
-        borderRadius: BorderRadius.circular(20),
-        border: isDark
-            ? Border.all(color: Colors.white.withOpacity(0.06))
-            : null,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isCompleted
+              ? Colors.green.withOpacity(0.35)
+              : (isDark
+                  ? Colors.white.withOpacity(0.06)
+                  : Colors.grey.shade100),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.16 : 0.04),
+            color: Colors.black.withOpacity(isDark ? 0.18 : 0.04),
             blurRadius: 20,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -50,18 +57,16 @@ class DetailStatsCard extends StatelessWidget {
               _buildStatColumn(
                 context: context,
                 label: 'Total Bill',
-                value: '₹${totalAmount.toStringAsFixed(0)}',
+                numericValue: totalAmount,
                 color: isDark ? Colors.white : Colors.black87,
                 icon: Icons.receipt_rounded,
-                iconBgColor:
-                    isDark ? Colors.white10 : Colors.grey.shade100,
-                iconColor:
-                    isDark ? Colors.white70 : Colors.grey.shade700,
+                iconBgColor: isDark ? Colors.white10 : Colors.grey.shade100,
+                iconColor: isDark ? Colors.white70 : Colors.grey.shade700,
               ),
               _buildStatColumn(
                 context: context,
                 label: 'Settled',
-                value: '₹${collected.toStringAsFixed(0)}',
+                numericValue: collected,
                 color: isCompleted
                     ? Colors.green.shade600
                     : Colors.blue.shade600,
@@ -73,7 +78,7 @@ class DetailStatsCard extends StatelessWidget {
               _buildStatColumn(
                 context: context,
                 label: 'Remaining',
-                value: '₹${remaining.toStringAsFixed(0)}',
+                numericValue: remaining,
                 color: isCompleted
                     ? Colors.green.shade600
                     : Colors.orange.shade600,
@@ -84,38 +89,52 @@ class DetailStatsCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              backgroundColor:
-                  isDark ? Colors.white10 : Colors.grey.shade100,
-              color: isCompleted ? Colors.green : AppColors.primary,
-              minHeight: 8,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${(progress * 100).clamp(0, 100).toStringAsFixed(0)}% Settled',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-              ),
-              Text(
-                '$paidCount of $totalMembers settled',
-                style: TextStyle(
-                  color: isDark ? Colors.white60 : Colors.grey.shade600,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          const SizedBox(height: 18),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: clampedProgress),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutCubic,
+            builder: (context, animValue, _) {
+              return Column(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: LinearProgressIndicator(
+                      value: animValue,
+                      backgroundColor:
+                          isDark ? Colors.white10 : Colors.grey.shade100,
+                      color: isCompleted ? Colors.green : AppColors.primary,
+                      minHeight: 9,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${(animValue * 100).clamp(0, 100).toStringAsFixed(0)}% Settled',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: isCompleted
+                              ? Colors.green.shade600
+                              : (isDark ? Colors.white : Colors.black87),
+                        ),
+                      ),
+                      Text(
+                        '$paidCount of $totalMembers settled',
+                        style: TextStyle(
+                          color:
+                              isDark ? Colors.white60 : Colors.grey.shade600,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -125,7 +144,7 @@ class DetailStatsCard extends StatelessWidget {
   Widget _buildStatColumn({
     required BuildContext context,
     required String label,
-    required String value,
+    required double numericValue,
     required Color color,
     required IconData icon,
     required Color iconBgColor,
@@ -154,13 +173,22 @@ class DetailStatsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: color,
-              fontSize: 15,
-            ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: numericValue),
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutCubic,
+            builder: (context, val, _) {
+              return Text(
+                '₹${val.toStringAsFixed(0)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                  fontSize: 15,
+                ),
+              );
+            },
           ),
         ],
       ),

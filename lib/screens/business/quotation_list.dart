@@ -10,6 +10,7 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/controllers/user_info_controller.dart';
 import 'package:spendly/screens/business/business_home_view.dart';
+import 'package:spendly/widgets/animated_calendar_picker.dart';
 
 class QuotationListController extends GetxController {
   final quotations = [].obs;
@@ -1057,11 +1058,13 @@ class QuotationListView extends StatelessWidget {
                         )
                       : null,
                   onTap: () async {
-                    final picked = await showDateRangePicker(
+                    final picked = await AnimatedCalendarPicker.showDateRange(
                       context: context,
-                      firstDate: DateTime(2020),
+                      firstDate: DateTime(2015),
                       lastDate: DateTime.now(),
-                      initialDateRange: controller.dateRange.value,
+                      initialRange: controller.dateRange.value,
+                      title: 'Quotation Date Range',
+                      accentColor: const Color(0xFF5F33E1),
                     );
                     if (picked != null) {
                       controller.dateRange.value = picked;

@@ -159,19 +159,20 @@ class LedgerController extends GetxController {
 
   // Filtered Getters
   List get filteredBusiness => invoices.where((inv) {
-        if (searchQuery.value.isEmpty) return true;
+        final q = searchQuery.value.trim().toLowerCase();
         final name =
             (inv['resolved_customer_name'] ?? '').toString().toLowerCase();
         final id = (inv['invoice_number'] ?? '').toString().toLowerCase();
-        final matchesSearch = name.contains(searchQuery.value.toLowerCase()) ||
-            id.contains(searchQuery.value.toLowerCase());
+        final matchesSearch = q.isEmpty || name.contains(q) || id.contains(q);
 
         bool matchesDate = true;
         if (dateRange.value != null && inv['date'] != null) {
-          final d = DateTime.parse(inv['date']);
-          matchesDate = d.isAfter(dateRange.value!.start
-                  .subtract(const Duration(seconds: 1))) &&
-              d.isBefore(dateRange.value!.end.add(const Duration(days: 1)));
+          try {
+            final d = DateTime.parse(inv['date'].toString());
+            matchesDate = d.isAfter(dateRange.value!.start
+                    .subtract(const Duration(seconds: 1))) &&
+                d.isBefore(dateRange.value!.end.add(const Duration(days: 1)));
+          } catch (_) {}
         }
         return matchesSearch && matchesDate;
       }).toList();

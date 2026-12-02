@@ -5,6 +5,7 @@ import 'package:spendly/screens/add_income_and_expense/add_income.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/widgets/app_guide_overlay.dart';
 import '../../utils/colors.dart';
 
 class IncomeExpenseHome extends StatefulWidget {
@@ -19,6 +20,8 @@ class _IncomeExpenseHomeState extends State<IncomeExpenseHome>
   late TabController tabController;
   final incomeController = Get.find<IncomeController>();
   final expenseController = Get.find<ExpenseController>();
+  final GlobalKey _tabSelectorKey = GlobalKey();
+  final GlobalKey _balancePillKey = GlobalKey();
 
   @override
   void initState() {
@@ -31,12 +34,52 @@ class _IncomeExpenseHomeState extends State<IncomeExpenseHome>
     }
     tabController = TabController(initialIndex: initialIdx, length: 2, vsync: this);
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppGuideTour.showIfFirstTime(
+        context: context,
+        tourId: 'income_expense_home',
+        steps: _buildGuideSteps(),
+      );
+    });
   }
 
   @override
   void dispose() {
+    AppGuideTour.dismiss();
     tabController.dispose();
     super.dispose();
+  }
+
+  void _showGuide() {
+    AppGuideTour.start(
+      context: context,
+      tourId: 'income_expense_home',
+      steps: _buildGuideSteps(),
+    );
+  }
+
+  List<GuideStep> _buildGuideSteps() {
+    return [
+      GuideStep(
+        targetKey: _tabSelectorKey,
+        title: 'Switch Income & Expense',
+        description:
+            'Tap Add Income to log money received, or Add Expense to record spending with category, date, and notes.',
+        icon: Icons.swap_horiz_rounded,
+        accentColor: AppColors.primary,
+        borderRadius: 14,
+      ),
+      GuideStep(
+        targetKey: _balancePillKey,
+        title: 'Live Net Balance',
+        description:
+            'Shows your current overall balance so you can see the impact immediately after saving a transaction.',
+        icon: Icons.account_balance_wallet_rounded,
+        accentColor: AppColors.primary,
+        borderRadius: 16,
+      ),
+    ];
   }
 
   @override
@@ -87,38 +130,60 @@ class _IncomeExpenseHomeState extends State<IncomeExpenseHome>
                   color: Color(0xFF1E293B), size: 16),
             ),
           ),
-          const Text(
-            "Add Transaction",
-            style: TextStyle(
-              color: Color(0xFF1E293B),
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Obx(() {
-            final totalIncome = incomeController.incomeList.fold<double>(
-                0, (sum, item) => sum + (item['amount'] as double));
-            final totalExpense = expenseController.expensesList
-                .fold<double>(
-                    0, (sum, item) => sum + (item['amount'] as double));
-            final balance = totalIncome - totalExpense;
-
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
-              ),
+          const Expanded(
+            child: Center(
               child: Text(
-                "Bal: ₹${NumberFormat('#,###').format(balance)}",
-                style: const TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 12,
+                "Add Transaction",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Color(0xFF1E293B),
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-            );
-          }),
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: _showGuide,
+                tooltip: 'Screen Guide',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                icon: const Icon(Icons.help_outline_rounded,
+                    color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(width: 4),
+              Obx(() {
+                final totalIncome = incomeController.incomeList.fold<double>(
+                    0, (sum, item) => sum + (item['amount'] as double));
+                final totalExpense = expenseController.expensesList
+                    .fold<double>(
+                        0, (sum, item) => sum + (item['amount'] as double));
+                final balance = totalIncome - totalExpense;
+
+                return Container(
+                  key: _balancePillKey,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    "Bal: ₹${NumberFormat('#,###').format(balance)}",
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
         ],
       ),
     );
@@ -128,6 +193,7 @@ class _IncomeExpenseHomeState extends State<IncomeExpenseHome>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
+        key: _tabSelectorKey,
         height: 48,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(

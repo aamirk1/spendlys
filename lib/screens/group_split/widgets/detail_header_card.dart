@@ -1,55 +1,79 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:spendly/utils/colors.dart';
 
 class DetailHeaderCard extends StatelessWidget {
   final String title;
   final String formattedDate;
   final String splitType;
+  final String? heroTag;
 
   const DetailHeaderCard({
     required this.title,
     required this.formattedDate,
     required this.splitType,
+    this.heroTag,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    // Setup chip visual depending on split type
     Color chipColor;
     Color textColor;
     String typeLabel;
     IconData typeIcon;
 
     if (splitType == 'equal') {
-      chipColor = Colors.blue.shade50;
-      textColor = Colors.blue.shade700;
+      chipColor = Colors.blue.withOpacity(isDark ? 0.18 : 0.1);
+      textColor = isDark ? Colors.blue.shade300 : Colors.blue.shade700;
       typeLabel = 'Equally';
       typeIcon = Icons.pie_chart_rounded;
     } else if (splitType == 'percentage') {
-      chipColor = Colors.purple.shade50;
-      textColor = Colors.purple.shade700;
+      chipColor = Colors.purple.withOpacity(isDark ? 0.18 : 0.1);
+      textColor = isDark ? Colors.purple.shade300 : Colors.purple.shade700;
       typeLabel = 'Percentage';
       typeIcon = Icons.percent_rounded;
     } else {
-      chipColor = Colors.orange.shade50;
-      textColor = Colors.orange.shade700;
+      chipColor = Colors.orange.withOpacity(isDark ? 0.18 : 0.1);
+      textColor = isDark ? Colors.orange.shade300 : Colors.orange.shade700;
       typeLabel = 'Custom';
       typeIcon = Icons.dashboard_customize_rounded;
     }
 
+    final iconBox = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primary.withOpacity(isDark ? 0.28 : 0.16),
+            AppColors.secondary.withOpacity(isDark ? 0.2 : 0.1),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: const Icon(
+        Icons.receipt_long_rounded,
+        color: AppColors.primary,
+        size: 28,
+      ),
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: theme.cardColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.06) : Colors.grey.shade100,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withOpacity(isDark ? 0.18 : 0.04),
             blurRadius: 20,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -57,18 +81,9 @@ class DetailHeaderCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              Icons.receipt_long_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
-          ),
+          heroTag != null
+              ? Hero(tag: heroTag!, child: iconBox)
+              : iconBox,
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -79,7 +94,8 @@ class DetailHeaderCard extends StatelessWidget {
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
-                    color: theme.textTheme.titleMedium?.color ?? AppColors.textPrimary,
+                    color: theme.textTheme.titleMedium?.color ??
+                        AppColors.textPrimary,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -90,13 +106,13 @@ class DetailHeaderCard extends StatelessWidget {
                     Icon(
                       Icons.calendar_today_rounded,
                       size: 13,
-                      color: Colors.grey.shade500,
+                      color: isDark ? Colors.white54 : Colors.grey.shade500,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       formattedDate,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: isDark ? Colors.white60 : Colors.grey.shade600,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -104,7 +120,8 @@ class DetailHeaderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: chipColor,
                     borderRadius: BorderRadius.circular(20),

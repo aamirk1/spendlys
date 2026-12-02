@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:spendly/models/group_split_model.dart';
+import 'package:spendly/screens/home/widgets/pressable_scale.dart';
 import 'package:spendly/utils/colors.dart';
 
 class MemberContributionTile extends StatelessWidget {
@@ -37,21 +38,27 @@ class MemberContributionTile extends StatelessWidget {
       final bool getsBack = net > 0.05;
       final bool owes = net < -0.05;
 
-      return Container(
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(16),
+          color: isPaid
+              ? Colors.green.withOpacity(isDark ? 0.08 : 0.03)
+              : theme.cardColor,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isDark
-                ? Colors.white.withOpacity(0.07)
-                : (isPaid ? Colors.grey.shade100 : Colors.grey.shade200),
+            color: isPaid
+                ? Colors.green.withOpacity(0.28)
+                : (isDark
+                    ? Colors.white.withOpacity(0.07)
+                    : Colors.grey.shade200),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.14 : 0.02),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(isDark ? 0.14 : 0.025),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -59,29 +66,30 @@ class MemberContributionTile extends StatelessWidget {
         child: Row(
           children: [
             Transform.scale(
-              scale: 0.9,
+              scale: 0.92,
               child: Checkbox(
                 value: isPaid,
                 activeColor: Colors.green.shade600,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 onChanged: (_) => onTogglePaid(),
               ),
             ),
             const SizedBox(width: 4),
-            Container(
-              width: 38,
-              height: 38,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: isPaid
-                    ? (isDark ? Colors.white10 : Colors.grey.shade50)
-                    : AppColors.primary.withOpacity(0.08),
+                    ? Colors.green.withOpacity(isDark ? 0.18 : 0.1)
+                    : AppColors.primary.withOpacity(0.1),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: isPaid
-                      ? (isDark ? Colors.white12 : Colors.grey.shade200)
-                      : AppColors.primary.withOpacity(0.2),
+                      ? Colors.green.withOpacity(0.3)
+                      : AppColors.primary.withOpacity(0.24),
                   width: 1,
                 ),
               ),
@@ -91,16 +99,16 @@ class MemberContributionTile extends StatelessWidget {
                         initials,
                         style: TextStyle(
                           color: isPaid
-                              ? (isDark ? Colors.white54 : Colors.grey.shade500)
+                              ? Colors.green.shade700
                               : AppColors.primary,
                           fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                          fontSize: 12.5,
                         ),
                       )
                     : Icon(
                         Icons.person_rounded,
                         color: isPaid
-                            ? Colors.grey.shade400
+                            ? Colors.green.shade600
                             : AppColors.primary,
                         size: 16,
                       ),
@@ -113,6 +121,8 @@ class MemberContributionTile extends StatelessWidget {
                 children: [
                   Text(
                     name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -176,49 +186,66 @@ class MemberContributionTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                GestureDetector(
+                PressableScale(
                   onTap: onRecordPayment ?? onTogglePaid,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isPaid
-                          ? Colors.green.withOpacity(0.12)
-                          : Colors.orange.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(6),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    transitionBuilder: (child, anim) => ScaleTransition(
+                      scale: anim,
+                      child: FadeTransition(opacity: anim, child: child),
                     ),
-                    child: Text(
-                      isPaid ? 'Paid' : 'Pending',
-                      style: TextStyle(
+                    child: Container(
+                      key: ValueKey(isPaid),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
                         color: isPaid
-                            ? Colors.green.shade700
-                            : Colors.orange.shade700,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
+                            ? Colors.green.withOpacity(0.14)
+                            : Colors.orange.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        isPaid ? 'Paid' : 'Pending',
+                        style: TextStyle(
+                          color: isPaid
+                              ? Colors.green.shade700
+                              : Colors.orange.shade700,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10.5,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ],
             ),
-            if (!isPaid) ...[
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: onNotify,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.notifications_active_rounded,
-                    color: Colors.orangeAccent,
-                    size: 16,
-                  ),
-                ),
-              ),
-            ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: !isPaid
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(width: 8),
+                        PressableScale(
+                          onTap: onNotify,
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.notifications_active_rounded,
+                              color: Colors.orangeAccent,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
       );
