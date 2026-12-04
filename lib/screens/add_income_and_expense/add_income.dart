@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:spendly/controllers/incomeController.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/screens/auth/components/my_text_field.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
@@ -16,41 +16,93 @@ class AddIncome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
           child: Column(
             children: [
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
+                      color: theme.cardColor,
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
+                          color: Colors.black.withValues(alpha: 0.03),
                           blurRadius: 15,
                           offset: const Offset(0, 4),
                         ),
                       ],
-                      border: Border.all(color: Colors.grey.shade100),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.grey.shade100,
+                      ),
                     ),
                     child: Form(
                       key: controller.formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Align(
+                          Stack(
                             alignment: Alignment.center,
-                            child: Text(
-                              "Enter Amount",
-                              style: TextStyle(color: Colors.grey, fontSize: 11, fontWeight: FontWeight.bold),
-                            ),
+                            children: [
+                              const Center(
+                                child: Text(
+                                  "Enter Amount",
+                                  style: TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () =>
+                                      Get.toNamed(RoutesName.viewAllIncome),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'view_all'.tr,
+                                          style: const TextStyle(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        const Icon(
+                                          Icons.arrow_forward_ios_rounded,
+                                          size: 10,
+                                          color: AppColors.primary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Align(
@@ -58,18 +110,21 @@ class AddIncome extends StatelessWidget {
                             child: IntrinsicWidth(
                               child: TextField(
                                 controller: controller.amountController,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 34,
+                                  fontSize: 32,
                                   fontWeight: FontWeight.bold,
                                   color: Color(0xFF2E7D32),
                                 ),
                                 decoration: InputDecoration(
                                   hintText: "₹ 0.00",
                                   hintStyle: TextStyle(
-                                    color: const Color(0xFF2E7D32).withOpacity(0.25),
-                                    fontSize: 34,
+                                    color: const Color(0xFF2E7D32)
+                                        .withValues(alpha: 0.25),
+                                    fontSize: 32,
                                     fontWeight: FontWeight.bold,
                                   ),
                                   border: InputBorder.none,
@@ -78,7 +133,7 @@ class AddIncome extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text(
                             "Category",
                             style: TextStyle(
@@ -89,9 +144,9 @@ class AddIncome extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           _buildCategorySelector(context),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           _buildPaymentModeSelector(context),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Obx(() => EntryDateSelector(
                                 label: 'Income Date',
                                 selectedDate: controller.selectedDate.value,
@@ -100,7 +155,7 @@ class AddIncome extends StatelessWidget {
                                 onDateChanged: (d) =>
                                     controller.selectedDate.value = d,
                               )),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text(
                             "Description",
                             style: TextStyle(
@@ -115,7 +170,8 @@ class AddIncome extends StatelessWidget {
                                 hintText: 'description'.tr,
                                 obscureText: false,
                                 keyboardType: TextInputType.text,
-                                prefixIcon: const Icon(Icons.description_outlined,
+                                prefixIcon: const Icon(
+                                    Icons.description_outlined,
                                     color: AppColors.primary),
                                 errorMsg: controller.errorMsg.value,
                                 validator: (val) {
@@ -125,72 +181,25 @@ class AddIncome extends StatelessWidget {
                                   return null;
                                 },
                               )),
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: PressableScale(
-                              onTap: () async {
-                                if (controller.formKey.currentState!.validate()) {
-                                  await controller.addIncome();
-                                }
-                              },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.2),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'save_income'.tr,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8.0, top: 4.0),
-                child: TextButton(
-                  onPressed: () => Get.toNamed(RoutesName.viewAllIncome),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'view_all'.tr,
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 12,
-                        color: AppColors.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const SizedBox(height: 12),
+              Obx(() => CustomButton(
+                    text: 'save_income'.tr,
+                    isLoading: controller.isLoading.value,
+                    backgroundColor: AppColors.primary,
+                    borderRadius: 16,
+                    height: 52,
+                    onPressed: () async {
+                      if (controller.formKey.currentState!.validate()) {
+                        await controller.addIncome();
+                      }
+                    },
+                  )),
             ],
           ),
         ),
@@ -232,14 +241,23 @@ class AddIncome extends StatelessWidget {
               final mode = modes[index];
               return Obx(() {
                 final isSelected = controller.selectedPaymentMode.value == mode;
-                final modeColor = isSelected ? AppColors.primary : Colors.grey.shade100;
-                final textColor = isSelected ? Colors.white : Colors.grey.shade700;
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                final modeColor = isSelected
+                    ? AppColors.primary
+                    : (isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.grey.shade100);
+                final textColor = isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.grey.shade300 : Colors.grey.shade700);
 
-                IconData modeIcon = Icons.payment;
-                if (mode == 'Cash') modeIcon = Icons.money;
-                else if (mode == 'Bank Transfer') modeIcon = Icons.account_balance;
-                else if (mode == 'Credit Card') modeIcon = Icons.credit_card;
-                else if (mode == 'UPI') modeIcon = Icons.qr_code;
+                final IconData modeIcon = switch (mode) {
+                  'Cash' => Icons.money,
+                  'Bank Transfer' => Icons.account_balance,
+                  'Credit Card' => Icons.credit_card,
+                  'UPI' => Icons.qr_code,
+                  _ => Icons.payment,
+                };
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 8.0),
@@ -248,17 +266,28 @@ class AddIncome extends StatelessWidget {
                       controller.selectedPaymentMode.value = mode;
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         color: modeColor,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: isSelected ? Colors.transparent : Colors.grey.shade200,
+                          color: isSelected
+                              ? Colors.transparent
+                              : (isDark
+                                  ? Colors.white.withValues(alpha: 0.12)
+                                  : Colors.grey.shade200),
                         ),
                       ),
                       child: Row(
                         children: [
-                          Icon(modeIcon, size: 14, color: isSelected ? Colors.white : Colors.grey.shade600),
+                          Icon(modeIcon,
+                              size: 14,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark
+                                      ? Colors.grey.shade400
+                                      : Colors.grey.shade600)),
                           const SizedBox(width: 6),
                           Text(
                             mode,

@@ -151,8 +151,8 @@ class PremiumScreen extends StatelessWidget {
                               isLoading: controller.isLoading.value,
                               onPressed: controller.isPremium.value
                                   ? null
-                                  : () {
-                                      controller.initiateOrder(
+                                  : () async {
+                                      await controller.initiateOrder(
                                           controller.premiumAmount.value);
                                     },
                             )),

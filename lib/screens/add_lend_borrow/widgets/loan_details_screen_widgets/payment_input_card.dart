@@ -38,15 +38,14 @@ class PaymentInputCard extends StatelessWidget {
             const SizedBox(height: 16),
             CustomButton(
               text: "Mark as Paid",
-              onPressed: () {
+              onPressed: () async {
                 if (paymentController.text.isNotEmpty && loanId != null) {
                   final paymentAmount = double.tryParse(paymentController.text);
                   if (paymentAmount != null && paymentAmount > 0) {
-                    controller.updatePayment(loanId, paymentAmount).then((_) {
-                      paymentController.clear();
-                      Utils.showSnackbar("Success", "Payment recorded!",
-                          isError: false);
-                    });
+                    await controller.updatePayment(loanId, paymentAmount);
+                    paymentController.clear();
+                    Utils.showSnackbar("Success", "Payment recorded!",
+                        isError: false);
                   } else {
                     Utils.showSnackbar("Error", "Invalid amount");
                   }

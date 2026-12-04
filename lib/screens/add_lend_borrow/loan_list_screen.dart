@@ -10,6 +10,7 @@ import '../../controllers/loan_controller.dart';
 import 'loan_detail_screen.dart';
 import 'add_loan_screen.dart';
 import 'package:spendly/res/routes/routes_name.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/models/loan_modal.dart';
 
 class LoansScreen extends StatefulWidget {
@@ -965,7 +966,9 @@ class _LoansScreenState extends State<LoansScreen>
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.all(20),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1055,76 +1058,58 @@ class _LoansScreenState extends State<LoansScreen>
             const SizedBox(height: 16),
             Obx(() {
               final isEnabled = selectedLoans.isNotEmpty;
-              return SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isEnabled
-                      ? () async {
-                          Get.back(); // Close bottom sheet
+              return CustomButton(
+                text: selectedLoans.isEmpty
+                    ? "Select Contacts to Send"
+                    : "Send Reminder to ${selectedLoans.length} ${selectedLoans.length == 1 ? 'Contact' : 'Contacts'}",
+                isDisabled: !isEnabled,
+                backgroundColor: const Color(0xFF5F33E1),
+                borderRadius: 12,
+                height: 48,
+                fontSize: 14,
+                onPressed: () async {
+                  int successCount = 0;
+                  for (var target in selectedLoans) {
+                    final remaining =
+                        target.amount - target.paidAmount.value;
+                    final dueDateStr = target.expectedReturnDate != null
+                        ? DateFormat('dd-MM-yyyy')
+                            .format(target.expectedReturnDate!)
+                        : 'N/A';
 
-                          // Show a loading dialog
-                          Get.dialog(
-                            const Center(
-                                child: CupertinoActivityIndicator(radius: 16)),
-                            barrierDismissible: false,
-                          );
+                    try {
+                      await WhatsAppService.sendLoanNotification(
+                        phone: target.personPhone!,
+                        lenderName: widget.myUser.name.isNotEmpty
+                            ? widget.myUser.name
+                            : 'Spendly User',
+                        borrowerName: target.personName,
+                        amount: remaining,
+                        dueDate: dueDateStr,
+                        type: 'lent',
+                      );
+                      successCount++;
+                    } catch (_) {}
+                  }
 
-                          int successCount = 0;
-                          for (var target in selectedLoans) {
-                            final remaining =
-                                target.amount - target.paidAmount.value;
-                            final dueDateStr = target.expectedReturnDate != null
-                                ? DateFormat('dd-MM-yyyy')
-                                    .format(target.expectedReturnDate!)
-                                : 'N/A';
+                  if (Get.isBottomSheetOpen ?? false) {
+                    Get.back();
+                  }
 
-                            try {
-                              await WhatsAppService.sendLoanNotification(
-                                phone: target.personPhone!,
-                                lenderName: widget.myUser.name.isNotEmpty
-                                    ? widget.myUser.name
-                                    : 'Spendly User',
-                                borrowerName: target.personName,
-                                amount: remaining,
-                                dueDate: dueDateStr,
-                                type: 'lent',
-                              );
-                              successCount++;
-                            } catch (_) {}
-                          }
-
-                          Get.back(); // Close loading dialog
-
-                          Get.snackbar(
-                            "Reminders Sent",
-                            "Successfully sent reminders to $successCount contact(s) via WhatsApp.",
-                            backgroundColor: Colors.green.shade50,
-                            colorText: Colors.green.shade800,
-                            icon: const Icon(Icons.check_circle_outline_rounded,
-                                color: Colors.green),
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF5F33E1),
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  child: Text(
-                    selectedLoans.isEmpty
-                        ? "Select Contacts to Send"
-                        : "Send Reminder to ${selectedLoans.length} ${selectedLoans.length == 1 ? 'Contact' : 'Contacts'}",
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
+                  Get.snackbar(
+                    "Reminders Sent",
+                    "Successfully sent reminders to $successCount contact(s) via WhatsApp.",
+                    backgroundColor: Colors.green.shade50,
+                    colorText: Colors.green.shade800,
+                    icon: const Icon(Icons.check_circle_outline_rounded,
+                        color: Colors.green),
+                    snackPosition: SnackPosition.BOTTOM,
+                  );
+                },
               );
             }),
           ],
+          ),
         ),
       ),
       isScrollControlled: true,

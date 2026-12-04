@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/controllers/incomeController.dart';
+import 'package:spendly/widgets/edit_transaction_sheet.dart';
 
 class ViewAllIncome extends StatelessWidget {
   ViewAllIncome({super.key});
@@ -80,52 +81,15 @@ class ViewAllIncome extends StatelessWidget {
 
   // ✅ EDIT INCOME FUNCTION
   void _editIncome(BuildContext context, Map<String, dynamic> income) {
-    TextEditingController amountController =
-        TextEditingController(text: income['amount'].toString());
-    TextEditingController descriptionController =
-        TextEditingController(text: income['description']);
-    String selectedCategory = income['category'];
-
-    Get.defaultDialog(
-      title: "Edit Income",
-      content: Column(
-        children: [
-          TextField(
-            controller: amountController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: "Amount"),
-          ),
-          TextField(
-            controller: descriptionController,
-            decoration: const InputDecoration(labelText: "Description"),
-          ),
-          DropdownButtonFormField(
-            initialValue: selectedCategory,
-            items: incomeController.incomeCategories.map((category) {
-              return DropdownMenuItem(
-                value: category['name'],
-                child: Text(category['name']),
-              );
-            }).toList(),
-            onChanged: (value) {
-              selectedCategory = value as String;
-            },
-            decoration: const InputDecoration(labelText: "Category"),
-          ),
-        ],
-      ),
-      textConfirm: "Save",
-      textCancel: "Cancel",
-      confirmTextColor: Colors.white,
-      onConfirm: () {
-        incomeController.updateIncome(income['id'], {
-          'amount': double.parse(amountController.text.trim()),
-          'description': descriptionController.text.trim(),
-          'category': selectedCategory,
-          'date': (income['date'] as DateTime).toIso8601String(),
-        });
-        Get.back();
-      },
+    showEditTransactionSheet(
+      context: context,
+      transaction: income,
+      isExpense: false,
+      sortedCategories: incomeController.sortedIncomeCategories,
+      categoryUsageCounts: incomeController.categoryUsageCounts,
+      paymentModes: incomeController.paymentModes,
+      onSave: (id, updatedData) =>
+          incomeController.updateIncome(id, updatedData),
     );
   }
 

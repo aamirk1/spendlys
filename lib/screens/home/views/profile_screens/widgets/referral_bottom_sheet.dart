@@ -25,8 +25,10 @@ class ReferralBottomSheet extends StatelessWidget {
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        child: Obx(() {
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Obx(() {
           final user = userInfoController.myUser.value;
           final code = user.referralCode ?? "N/A";
           final count = user.referralCount;
@@ -236,6 +238,7 @@ class ReferralBottomSheet extends StatelessWidget {
             ],
           );
         }),
+        ),
       ),
     );
   }

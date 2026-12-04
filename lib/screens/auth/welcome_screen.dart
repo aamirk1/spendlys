@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
@@ -63,7 +62,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               height: size.width * 0.8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primary.withOpacity(isDark ? 0.08 : 0.04),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                    AppColors.primary.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
           ),
@@ -75,14 +79,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               height: size.width * 0.8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.secondary.withOpacity(isDark ? 0.06 : 0.03),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.secondary.withValues(alpha: isDark ? 0.10 : 0.06),
+                    AppColors.secondary.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
-          ),
-          // Backdrop filter to blur the ambient glow
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 80.0, sigmaY: 80.0),
-            child: Container(color: Colors.transparent),
           ),
 
           SafeArea(

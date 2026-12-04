@@ -1027,7 +1027,9 @@ class CustomersListView extends StatelessWidget {
                       borderRadius:
                           BorderRadius.vertical(top: Radius.circular(24)),
                     ),
-                    child: Column(
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
@@ -1060,6 +1062,7 @@ class CustomersListView extends StatelessWidget {
                           },
                         ),
                       ],
+                      ),
                     ),
                   ),
                 );

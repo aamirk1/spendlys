@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/utils/utils.dart';
 
 class EditPaymentDialog extends StatefulWidget {
   final double initialAmount;
-  final Function(double) onConfirm;
+  final FutureOr<void> Function(double) onConfirm;
 
   const EditPaymentDialog({
     super.key,
@@ -49,10 +50,10 @@ class _EditPaymentDialogState extends State<EditPaymentDialog> {
         const SizedBox(height: 20),
         CustomButton(
           text: "Update",
-          onPressed: () {
+          onPressed: () async {
             final newAmount = double.tryParse(_amountController.text);
             if (newAmount != null) {
-              widget.onConfirm(newAmount);
+              await widget.onConfirm(newAmount);
             } else {
               Utils.showSnackbar("Error", "Invalid amount entered");
             }

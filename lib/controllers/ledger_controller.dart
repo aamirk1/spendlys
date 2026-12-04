@@ -17,6 +17,8 @@ class LedgerController extends GetxController {
   final dateRange = Rxn<DateTimeRange>();
   final selectedQuickFilter =
       'all'.obs; // 'all', '1m', '3m', '6m', '1y', 'custom'
+  final statusFilter =
+      'all'.obs; // 'all', 'paid', 'unpaid', 'partial' (or 'income', 'expense')
 
   void applyQuickFilter(String filter) {
     selectedQuickFilter.value = filter;
@@ -92,12 +94,24 @@ class LedgerController extends GetxController {
   }
 
   void setType(LedgerType type) {
+    if (selectedType.value != type) {
+      statusFilter.value = 'all';
+    }
     selectedType.value = type;
     fetchData();
   }
 
-  Future<void> fetchData() async {
-    isLoading.value = true;
+  Future<void> fetchData({bool forceRefresh = false}) async {
+    final bool hasLocalData = switch (selectedType.value) {
+      LedgerType.business => invoices.isNotEmpty,
+      LedgerType.loan => loanController.loans.isNotEmpty,
+      LedgerType.expense => incomeController.incomeList.isNotEmpty ||
+          expenseController.expensesList.isNotEmpty,
+    };
+
+    if (!hasLocalData || forceRefresh) {
+      isLoading.value = true;
+    }
     try {
       switch (selectedType.value) {
         case LedgerType.business:
@@ -106,20 +120,25 @@ class LedgerController extends GetxController {
 
           // 2. Reuse fetchInvoices
           if (Get.isRegistered<InvoiceListController>()) {
-            await Get.find<InvoiceListController>().fetchInvoices();
+            await Get.find<InvoiceListController>()
+                .fetchInvoices(refresh: forceRefresh);
           } else {
             Get.put(InvoiceListController());
-            await Get.find<InvoiceListController>().fetchInvoices();
+            await Get.find<InvoiceListController>()
+                .fetchInvoices(refresh: forceRefresh);
           }
 
           // 3. Inject names into local list
           _updateBusinessInvoices();
           break;
         case LedgerType.loan:
-          await loanController.fetchLoans();
+          await loanController.fetchLoans(forceRefresh: forceRefresh);
           break;
         case LedgerType.expense:
-          // Expense/Income controllers reactive anyway
+          await Future.wait([
+            incomeController.fetchIncomes(forceRefresh: forceRefresh),
+            expenseController.fetchExpenses(forceRefresh: forceRefresh),
+          ]);
           break;
       }
     } finally {
@@ -157,13 +176,46 @@ class LedgerController extends GetxController {
     return "Unknown Customer";
   }
 
-  // Filtered Getters
-  List get filteredBusiness => invoices.where((inv) {
+  /// Normalized status ('paid', 'partial', 'unpaid') for an invoice map.
+  String normalizeBusinessStatus(dynamic inv) {
+    final rawStatus = (inv['status'] ?? '').toString().toLowerCase().trim();
+    final total = double.tryParse((inv['total'] ?? 0).toString()) ?? 0.0;
+    final paid = double.tryParse((inv['paid_amount'] ?? 0).toString()) ?? 0.0;
+
+    if (rawStatus == 'paid' || (total > 0 && paid >= total)) {
+      return 'paid';
+    }
+    if (rawStatus.contains('partial') || (paid > 0 && paid < total)) {
+      return 'partial';
+    }
+    return 'unpaid';
+  }
+
+  /// Normalized status ('paid', 'partial', 'unpaid') for a Loan object.
+  String normalizeLoanStatus(dynamic loan) {
+    final rawStatus = loan.status.value.toString().toLowerCase().trim();
+    final double total = (loan.amount as num?)?.toDouble() ?? 0.0;
+    final double paid = (loan.paidAmount.value as num?)?.toDouble() ?? 0.0;
+
+    if (rawStatus == 'paid' || (total > 0 && paid >= total)) {
+      return 'paid';
+    }
+    if (rawStatus.contains('partial') || paid > 0) {
+      return 'partial';
+    }
+    return 'unpaid';
+  }
+
+  List get _baseBusiness => invoices.where((inv) {
         final q = searchQuery.value.trim().toLowerCase();
         final name =
             (inv['resolved_customer_name'] ?? '').toString().toLowerCase();
         final id = (inv['invoice_number'] ?? '').toString().toLowerCase();
-        final matchesSearch = q.isEmpty || name.contains(q) || id.contains(q);
+        final status = (inv['status'] ?? '').toString().toLowerCase();
+        final matchesSearch = q.isEmpty ||
+            name.contains(q) ||
+            id.contains(q) ||
+            status.contains(q);
 
         bool matchesDate = true;
         if (dateRange.value != null && inv['date'] != null) {
@@ -177,7 +229,38 @@ class LedgerController extends GetxController {
         return matchesSearch && matchesDate;
       }).toList();
 
-  List get filteredLoans {
+  // Filtered Getters
+  List get filteredBusiness {
+    final base = _baseBusiness;
+    final sf = statusFilter.value;
+    if (sf == 'all') return base;
+    return base.where((inv) => normalizeBusinessStatus(inv) == sf).toList();
+  }
+
+  Map<String, int> get businessStatusCounts {
+    final base = _baseBusiness;
+    int paid = 0, unpaid = 0, partial = 0;
+    for (final inv in base) {
+      switch (normalizeBusinessStatus(inv)) {
+        case 'paid':
+          paid++;
+          break;
+        case 'partial':
+          partial++;
+          break;
+        default:
+          unpaid++;
+      }
+    }
+    return {
+      'all': base.length,
+      'paid': paid,
+      'unpaid': unpaid,
+      'partial': partial
+    };
+  }
+
+  List get _baseLoans {
     List all = [...loanController.borrowed, ...loanController.lent];
     all.sort((a, b) => b.date.compareTo(a.date));
 
@@ -189,15 +272,48 @@ class LedgerController extends GetxController {
       }).toList();
     }
 
-    if (searchQuery.value.isEmpty) return all;
+    final q = searchQuery.value.trim().toLowerCase();
+    if (q.isEmpty) return all;
     return all
-        .where((l) => l.personName
-            .toLowerCase()
-            .contains(searchQuery.value.toLowerCase()))
+        .where((l) =>
+            l.personName.toLowerCase().contains(q) ||
+            (l.personPhone?.toLowerCase().contains(q) ?? false) ||
+            (l.reason?.toLowerCase().contains(q) ?? false) ||
+            (l.paymentMode?.toLowerCase().contains(q) ?? false))
         .toList();
   }
 
-  List get filteredExpenses {
+  List get filteredLoans {
+    final base = _baseLoans;
+    final sf = statusFilter.value;
+    if (sf == 'all') return base;
+    return base.where((l) => normalizeLoanStatus(l) == sf).toList();
+  }
+
+  Map<String, int> get loanStatusCounts {
+    final base = _baseLoans;
+    int paid = 0, unpaid = 0, partial = 0;
+    for (final l in base) {
+      switch (normalizeLoanStatus(l)) {
+        case 'paid':
+          paid++;
+          break;
+        case 'partial':
+          partial++;
+          break;
+        default:
+          unpaid++;
+      }
+    }
+    return {
+      'all': base.length,
+      'paid': paid,
+      'unpaid': unpaid,
+      'partial': partial
+    };
+  }
+
+  List get _baseExpenses {
     final incomes = incomeController.incomeList
         .map((e) => {...e, 'ledgerType': 'INCOME'})
         .toList();
@@ -217,12 +333,40 @@ class LedgerController extends GetxController {
       }).toList();
     }
 
-    if (searchQuery.value.isEmpty) return all;
+    final q = searchQuery.value.trim().toLowerCase();
+    if (q.isEmpty) return all;
     return all.where((item) {
       final desc = (item['description'] ?? item['category'] ?? "Transaction")
           .toString()
           .toLowerCase();
-      return desc.contains(searchQuery.value.toLowerCase());
+      final cat = (item['category'] ?? '').toString().toLowerCase();
+      final mode = (item['payment_mode'] ?? '').toString().toLowerCase();
+      return desc.contains(q) || cat.contains(q) || mode.contains(q);
     }).toList();
+  }
+
+  List get filteredExpenses {
+    final base = _baseExpenses;
+    final sf = statusFilter.value;
+    if (sf == 'income') {
+      return base.where((item) => item['ledgerType'] == 'INCOME').toList();
+    }
+    if (sf == 'expense') {
+      return base.where((item) => item['ledgerType'] == 'EXPENSE').toList();
+    }
+    return base;
+  }
+
+  Map<String, int> get expenseTypeCounts {
+    final base = _baseExpenses;
+    int inc = 0, exp = 0;
+    for (final item in base) {
+      if (item['ledgerType'] == 'INCOME') {
+        inc++;
+      } else {
+        exp++;
+      }
+    }
+    return {'all': base.length, 'income': inc, 'expense': exp};
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/screens/business/inventory/inventory_list_view.dart';
 import 'package:spendly/screens/business/inventory/barcode_scanner_screen.dart';
 import 'package:spendly/utils/validators.dart';
@@ -454,7 +455,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
+                      child: CustomButton(
+                        text: "Reset",
+                        isOutlined: true,
+                        backgroundColor: primaryColor,
+                        borderColor: primaryColor.withValues(alpha: 0.5),
+                        borderRadius: 16,
+                        height: 54,
+                        fontSize: 15,
                         onPressed: () {
                           // Clear manually
                           controller.nameController.clear();
@@ -471,46 +479,20 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           controller.hsnController.clear();
                           controller.imagePath.value = "";
                         },
-                        style: OutlinedButton.styleFrom(
-                          side:
-                              BorderSide(color: primaryColor.withOpacity(0.5)),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: Text("Reset",
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: primaryColor,
-                                fontSize: 15)),
                       ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
-                      child: ElevatedButton(
-                        onPressed: () =>
-                            controller.saveProduct(productId: widget.productId),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          elevation: 2,
-                          shadowColor: primaryColor.withOpacity(0.3),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.save_outlined,
-                                color: Colors.white, size: 18),
-                            SizedBox(width: 8),
-                            Text("Save Product",
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    fontSize: 15)),
-                          ],
-                        ),
+                      child: CustomButton(
+                        text: "Save Product",
+                        icon: const Icon(Icons.save_outlined,
+                            color: Colors.white, size: 18),
+                        backgroundColor: primaryColor,
+                        borderRadius: 16,
+                        height: 54,
+                        fontSize: 15,
+                        onPressed: () async => await controller.saveProduct(
+                            productId: widget.productId),
                       ),
                     ),
                   ],

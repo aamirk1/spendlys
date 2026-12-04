@@ -112,9 +112,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                   end: Alignment.bottomCenter,
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                   const Text(
                     "Align barcode or QR code inside the frame",
                     textAlign: TextAlign.center,
@@ -145,7 +147,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
                     ),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

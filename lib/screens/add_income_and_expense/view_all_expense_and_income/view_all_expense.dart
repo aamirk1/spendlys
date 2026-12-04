@@ -6,6 +6,7 @@ import 'package:spendly/controllers/expenseController.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
 import 'package:spendly/res/routes/routes_name.dart';
+import 'package:spendly/widgets/edit_transaction_sheet.dart';
 
 class ViewAllExpense extends StatefulWidget {
   const ViewAllExpense({super.key});
@@ -36,7 +37,8 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
     super.dispose();
   }
 
-  List<Map<String, dynamic>> _getFilteredAndSortedExpenses({required String mode}) {
+  List<Map<String, dynamic>> _getFilteredAndSortedExpenses(
+      {required String mode}) {
     final list = expenseController.expensesList.toList();
     final query = searchQuery.value.toLowerCase().trim();
 
@@ -54,8 +56,10 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
     // Filter by search query
     final filtered = modeFiltered.where((expense) {
       if (query.isEmpty) return true;
-      final descMatch = (expense['description'] as String).toLowerCase().contains(query);
-      final categoryMatch = (expense['category'] as String).toLowerCase().contains(query);
+      final descMatch =
+          (expense['description'] as String).toLowerCase().contains(query);
+      final categoryMatch =
+          (expense['category'] as String).toLowerCase().contains(query);
       return descMatch || categoryMatch;
     }).toList();
 
@@ -69,7 +73,8 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
     } else if (sortBy.value == "Amount: Low to High") {
       filtered.sort((a, b) => a['amount'].compareTo(b['amount']));
     } else if (sortBy.value == "Category") {
-      filtered.sort((a, b) => (a['category'] as String).compareTo(b['category'] as String));
+      filtered.sort((a, b) =>
+          (a['category'] as String).compareTo(b['category'] as String));
     }
 
     return filtered;
@@ -109,7 +114,8 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
         centerTitle: false,
         actions: [
           IconButton(
-            onPressed: () => expenseController.fetchExpenses(forceRefresh: true),
+            onPressed: () =>
+                expenseController.fetchExpenses(forceRefresh: true),
             icon: const Icon(Icons.refresh_rounded,
                 color: Colors.black87, size: 20),
           ),
@@ -117,7 +123,8 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: PressableScale(
-                onTap: () => Get.toNamed(RoutesName.incomeExpenseHome, arguments: 1),
+                onTap: () =>
+                    Get.toNamed(RoutesName.incomeExpenseHome, arguments: 1),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -179,11 +186,15 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
         final expenses = expenseController.expensesList;
         final now = DateTime.now();
 
-        final cashExpenses = expenses.where((e) => (e['payment_mode'] ?? 'Cash') == 'Cash');
-        final digitalExpenses = expenses.where((e) => (e['payment_mode'] ?? 'Cash') != 'Cash');
+        final cashExpenses =
+            expenses.where((e) => (e['payment_mode'] ?? 'Cash') == 'Cash');
+        final digitalExpenses =
+            expenses.where((e) => (e['payment_mode'] ?? 'Cash') != 'Cash');
 
-        final totalCash = cashExpenses.fold<double>(0, (sum, item) => sum + item['amount']);
-        final totalDigital = digitalExpenses.fold<double>(0, (sum, item) => sum + item['amount']);
+        final totalCash =
+            cashExpenses.fold<double>(0, (sum, item) => sum + item['amount']);
+        final totalDigital = digitalExpenses.fold<double>(
+            0, (sum, item) => sum + item['amount']);
 
         final cashCount = cashExpenses.length;
         final digitalCount = digitalExpenses.length;
@@ -195,7 +206,8 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
               final startOfWeek = DateTime(now.year, now.month, now.day)
                   .subtract(Duration(days: daysToSubtract));
               final endOfWeek = startOfWeek.add(const Duration(days: 7));
-              return date.isAfter(startOfWeek.subtract(const Duration(seconds: 1))) &&
+              return date.isAfter(
+                      startOfWeek.subtract(const Duration(seconds: 1))) &&
                   date.isBefore(endOfWeek);
             case 'This Month':
               return date.year == now.year && date.month == now.month;
@@ -208,10 +220,12 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
 
         // Current Month calculation
         final cashMonth = cashExpenses
-            .where((e) => _isWithinFilter(e['date'] as DateTime, selectedPeriod.value))
+            .where((e) =>
+                _isWithinFilter(e['date'] as DateTime, selectedPeriod.value))
             .fold<double>(0, (sum, item) => sum + item['amount']);
         final digitalMonth = digitalExpenses
-            .where((e) => _isWithinFilter(e['date'] as DateTime, selectedPeriod.value))
+            .where((e) =>
+                _isWithinFilter(e['date'] as DateTime, selectedPeriod.value))
             .fold<double>(0, (sum, item) => sum + item['amount']);
 
         // Today calculation
@@ -566,8 +580,7 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
                   size: 64, color: Colors.grey.shade300),
               const SizedBox(height: 16),
               Text("No transactions found",
-                  style:
-                      TextStyle(color: Colors.grey.shade400, fontSize: 16)),
+                  style: TextStyle(color: Colors.grey.shade400, fontSize: 16)),
             ],
           ),
         );
@@ -717,98 +730,15 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
   }
 
   void _editExpense(BuildContext context, Map<String, dynamic> expense) {
-    TextEditingController amountController =
-        TextEditingController(text: expense['amount'].toString());
-    TextEditingController descriptionController =
-        TextEditingController(text: expense['description']);
-    String selectedCategory = expense['category'];
-
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 20),
-              const Text("Edit Expense",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 24),
-              TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: "Amount",
-                  prefixIcon: const Icon(Icons.currency_rupee),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: descriptionController,
-                decoration: InputDecoration(
-                  labelText: "Description",
-                  prefixIcon: const Icon(Icons.description),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: selectedCategory,
-                items: expenseController.expenseCategories.map((category) {
-                  return DropdownMenuItem(
-                      value: category['name'] as String,
-                      child: Text(category['name'] as String));
-                }).toList(),
-                onChanged: (value) => selectedCategory = value!,
-                decoration: InputDecoration(
-                  labelText: "Category",
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: () {
-                    expenseController.updateExpense(expense['id'], {
-                      'amount': double.parse(amountController.text.trim()),
-                      'description': descriptionController.text.trim(),
-                      'category': selectedCategory,
-                      'date': (expense['date'] as DateTime).toIso8601String(),
-                    });
-                    Get.back();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: const Text("Save Changes",
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-      ),
+    showEditTransactionSheet(
+      context: context,
+      transaction: expense,
+      isExpense: true,
+      sortedCategories: expenseController.sortedExpenseCategories,
+      categoryUsageCounts: expenseController.categoryUsageCounts,
+      paymentModes: expenseController.paymentModes,
+      onSave: (id, updatedData) =>
+          expenseController.updateExpense(id, updatedData),
     );
   }
 

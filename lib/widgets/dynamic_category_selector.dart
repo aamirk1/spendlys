@@ -185,7 +185,9 @@ class DynamicCategorySelector extends StatelessWidget {
           color: theme.cardColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: Column(
           children: [
             const SizedBox(height: 12),
             Container(
@@ -310,6 +312,7 @@ class DynamicCategorySelector extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

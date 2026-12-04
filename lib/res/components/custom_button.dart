@@ -9,11 +9,14 @@ class CustomButton extends StatefulWidget {
   final Color? backgroundColor;
   final Gradient? gradient;
   final Color? textColor;
+  final Color? borderColor;
+  final Color? loaderColor;
   final double fontSize;
   final double borderRadius;
   final EdgeInsets padding;
   final double elevation;
   final bool isLoading;
+  final bool isOutlined;
   final Widget? icon;
   final double? width;
   final double height;
@@ -26,11 +29,14 @@ class CustomButton extends StatefulWidget {
     this.backgroundColor,
     this.gradient,
     this.textColor,
+    this.borderColor,
+    this.loaderColor,
     this.fontSize = 16,
     this.borderRadius = 14,
-    this.padding = const EdgeInsets.symmetric(vertical: 12),
+    this.padding = const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
     this.elevation = 2,
     this.isLoading = false,
+    this.isOutlined = false,
     this.icon,
     this.width,
     this.height = 54,
@@ -100,79 +106,103 @@ class _CustomButtonState extends State<CustomButton>
 
     final effectiveBackgroundColor =
         widget.backgroundColor ?? AppColors.primary;
-    final effectiveTextColor = widget.textColor ?? Colors.white;
+    final effectiveTextColor = widget.textColor ??
+        (widget.isOutlined ? effectiveBackgroundColor : Colors.white);
+    final effectiveLoaderColor = widget.loaderColor ?? effectiveTextColor;
+    final effectiveBorderColor = widget.borderColor ?? effectiveBackgroundColor;
 
-    return AnimatedBuilder(
-      animation: _scaleAnimation,
-      builder: (context, child) => Transform.scale(
-        scale: _scaleAnimation.value,
-        child: child,
-      ),
-      child: Container(
-        width: widget.width ?? double.infinity,
-        height: widget.height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-          gradient: !disabled
-              ? (widget.gradient ??
-                  LinearGradient(
-                    colors: [
-                      effectiveBackgroundColor,
-                      effectiveBackgroundColor.withOpacity(0.85),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ))
-              : null,
-          color: disabled
-              ? effectiveBackgroundColor.withOpacity(0.5)
-              : (widget.gradient == null ? effectiveBackgroundColor : null),
-          boxShadow: disabled
-              ? null
-              : [
-                  BoxShadow(
-                    color: effectiveBackgroundColor.withOpacity(0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+    return AbsorbPointer(
+      absorbing: disabled,
+      child: AnimatedBuilder(
+        animation: _scaleAnimation,
+        builder: (context, child) => Transform.scale(
+          scale: _scaleAnimation.value,
+          child: child,
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: disabled ? null : _handlePress,
+        child: Container(
+          width: widget.width ?? double.infinity,
+          height: widget.height,
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            child: Padding(
-              padding: widget.padding,
-              child: Center(
-                child: loading
-                    ? const SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2.5,
-                        ),
-                      )
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (widget.icon != null) ...[
-                            widget.icon!,
-                            const SizedBox(width: 10),
-                          ],
-                          Text(
-                            widget.text,
-                            style: TextStyle(
-                              color: effectiveTextColor,
-                              fontSize: widget.fontSize,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                            ),
+            border: widget.isOutlined
+                ? Border.all(
+                    color: disabled
+                        ? effectiveBorderColor.withValues(alpha: 0.45)
+                        : effectiveBorderColor,
+                    width: 1.4,
+                  )
+                : null,
+            gradient: (!widget.isOutlined && !disabled)
+                ? (widget.gradient ??
+                    LinearGradient(
+                      colors: [
+                        effectiveBackgroundColor,
+                        effectiveBackgroundColor.withValues(alpha: 0.85),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ))
+                : null,
+            color: widget.isOutlined
+                ? Colors.transparent
+                : (disabled
+                    ? effectiveBackgroundColor.withValues(alpha: 0.5)
+                    : (widget.gradient == null
+                        ? effectiveBackgroundColor
+                        : null)),
+            boxShadow: (disabled || widget.isOutlined)
+                ? null
+                : [
+                    BoxShadow(
+                      color: effectiveBackgroundColor.withValues(alpha: 0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: disabled ? null : _handlePress,
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              child: Padding(
+                padding: widget.padding,
+                child: Center(
+                  child: loading
+                      ? SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            color: effectiveLoaderColor,
+                            strokeWidth: 2.4,
                           ),
-                        ],
-                      ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (widget.icon != null) ...[
+                              widget.icon!,
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                widget.text,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: disabled
+                                      ? effectiveTextColor.withValues(alpha: 0.6)
+                                      : effectiveTextColor,
+                                  fontSize: widget.fontSize,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
           ),

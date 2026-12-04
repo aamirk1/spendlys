@@ -83,10 +83,172 @@ class LoanController extends GetxController {
       loans.where((loan) => loan.type == 'borrowed').toList();
   List<Loan> get lent => loans.where((loan) => loan.type == 'lent').toList();
 
+  /// Open (non-paid) loans matching the given type ('lent' or 'borrowed')
+  List<Loan> getOpenLoansForType(String type) => loans
+      .where((loan) =>
+          loan.type == type && loan.status.value.toLowerCase() != 'paid')
+      .toList();
+
   double get totalLent =>
       lent.fold(0, (sum, item) => sum + (item.amount - item.paidAmount.value));
   double get totalBorrowed => borrowed.fold(
       0, (sum, item) => sum + (item.amount - item.paidAmount.value));
+
+  /// Add more principal amount to an existing open loan (keeps the same loan ID).
+  Future<bool> addMoreToLoan({
+    required String loanId,
+    required double additionalAmount,
+    String? paymentMode,
+    String? reason,
+    DateTime? date,
+    DateTime? expectedReturnDate,
+    bool navigateAfterSave = false,
+  }) async {
+    final userId = Get.find<AuthService>().currentUserId;
+    if (userId == null) {
+      errorMsg.value = 'User not logged in';
+      Utils.showSnackbar('Error', errorMsg.value ?? 'Unknown error occurred');
+      return false;
+    }
+
+    if (additionalAmount <= 0) {
+      Utils.showSnackbar('Error', 'Amount must be greater than zero');
+      return false;
+    }
+
+    final loan = loans.firstWhereOrNull((l) => l.id == loanId);
+    if (loan == null) {
+      Utils.showSnackbar('Error', 'Existing loan not found');
+      return false;
+    }
+
+    if (loan.status.value.toLowerCase() == 'paid') {
+      Utils.showSnackbar('Info', 'Cannot add amount to a fully paid loan');
+      return false;
+    }
+
+    // Snapshot previous values so we can roll back cleanly on failure
+    final prevAmount = loan.amount;
+    final prevStatus = loan.status.value;
+    final prevPaymentMode = loan.paymentMode;
+    final prevReason = loan.reason;
+    final prevDate = loan.date;
+    final prevExpectedReturnDate = loan.expectedReturnDate;
+    final prevHistory =
+        loan.paymentHistory.map((e) => Map<String, dynamic>.from(e)).toList();
+
+    isLoading.value = true;
+    try {
+      final hasPrincipalEntry = loan.paymentHistory.any((entry) =>
+          entry['entry_type'] == 'initial' ||
+          entry['entry_type'] == 'addition');
+      if (!hasPrincipalEntry && prevAmount > 0) {
+        loan.paymentHistory.insert(0, {
+          'entry_type': 'initial',
+          'amount': prevAmount,
+          'timestamp': prevDate,
+          if (prevPaymentMode != null) 'payment_mode': prevPaymentMode,
+          if (prevReason != null && prevReason.trim().isNotEmpty)
+            'note': prevReason,
+        });
+      }
+
+      final entryDate = date ?? DateTime.now();
+      final effectivePaymentMode = paymentMode ?? loan.paymentMode;
+      final trimmedNote = reason?.trim();
+      loan.paymentHistory.add({
+        'entry_type': 'addition',
+        'amount': additionalAmount,
+        'timestamp': entryDate,
+        if (effectivePaymentMode != null) 'payment_mode': effectivePaymentMode,
+        if (trimmedNote != null && trimmedNote.isNotEmpty) 'note': trimmedNote,
+      });
+
+      final newAmount = prevAmount + additionalAmount;
+      final newStatus = loan.paidAmount.value >= newAmount
+          ? 'paid'
+          : (loan.paidAmount.value > 0 ? 'partially paid' : 'unpaid');
+
+      loan.amount = newAmount;
+      loan.status.value = newStatus;
+      if (paymentMode != null) loan.paymentMode = paymentMode;
+      if (trimmedNote != null && trimmedNote.isNotEmpty) {
+        loan.reason = trimmedNote;
+      }
+      loan.date = entryDate;
+      if (expectedReturnDate != null) {
+        loan.expectedReturnDate = expectedReturnDate;
+      }
+
+      final response = await ApiService.put(
+        '/loans/$loanId?user_id=$userId',
+        body: {
+          'added_amount': additionalAmount,
+          'amount': newAmount,
+          'status': newStatus,
+          'payment_mode': loan.paymentMode,
+          'reason': loan.reason,
+          'date': loan.date.toIso8601String(),
+          'expected_return_date': loan.expectedReturnDate?.toIso8601String(),
+          'payment_history': loan.serializedPaymentHistory(),
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 202) {
+        final isOffline = response.statusCode == 202;
+        loans.refresh();
+        Utils.showSnackbar(
+          isOffline ? 'Offline' : 'Success',
+          isOffline
+              ? 'Added ₹${additionalAmount.toStringAsFixed(0)} offline. Will sync when online.'
+              : 'Added ₹${additionalAmount.toStringAsFixed(0)} to ${loan.personName}\'s loan!',
+          isError: false,
+        );
+
+        if (!isOffline && loan.expectedReturnDate != null) {
+          try {
+            final reminderSvc = Get.find<ReminderNotificationService>();
+            await reminderSvc.scheduleLoanNotifications(
+              loanId: loan.id,
+              personName: loan.personName,
+              amount: loan.amount,
+              type: loan.type,
+              dueDate: loan.expectedReturnDate!,
+            );
+          } catch (_) {}
+        }
+
+        fetchLoans(forceRefresh: true);
+        if (navigateAfterSave) {
+          Get.offAllNamed(RoutesName.homeView, arguments: {'index': 2});
+        }
+        return true;
+      } else {
+        loan.amount = prevAmount;
+        loan.status.value = prevStatus;
+        loan.paymentMode = prevPaymentMode;
+        loan.reason = prevReason;
+        loan.date = prevDate;
+        loan.expectedReturnDate = prevExpectedReturnDate;
+        loan.paymentHistory.assignAll(prevHistory);
+        Utils.showSnackbar('Error', 'Failed to add amount: ${response.body}');
+        return false;
+      }
+    } catch (e) {
+      loan.amount = prevAmount;
+      loan.status.value = prevStatus;
+      loan.paymentMode = prevPaymentMode;
+      loan.reason = prevReason;
+      loan.date = prevDate;
+      loan.expectedReturnDate = prevExpectedReturnDate;
+      loan.paymentHistory.assignAll(prevHistory);
+      errorMsg.value = 'Error adding amount to loan: $e';
+      Utils.showSnackbar('Error', errorMsg.value ?? 'Unknown error occurred');
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
 
   /// Update existing loan details
   Future<void> updateLoan(Loan loan) async {
@@ -171,12 +333,7 @@ class LoanController extends GetxController {
         'date': DateTime.now().toIso8601String(),
         'paid_amount': loan.paidAmount.value,
         'status': loan.status.value,
-        'payment_history': loan.paymentHistory
-            .map((e) => {
-                  'amount': e['amount'],
-                  'timestamp': (e['timestamp'] as DateTime).toIso8601String(),
-                })
-            .toList(),
+        'payment_history': loan.serializedPaymentHistory(),
       });
 
       if (response.statusCode == 200 ||
@@ -226,6 +383,7 @@ class LoanController extends GetxController {
       loan.paidAmount.value += paymentAmount;
 
       final paymentRecord = {
+        'entry_type': 'payment',
         'amount': paymentAmount,
         'timestamp': DateTime.now().toIso8601String(),
       };
@@ -242,14 +400,7 @@ class LoanController extends GetxController {
           await ApiService.put('/loans/$loanId?user_id=$userId', body: {
         'paid_amount': loan.paidAmount.value,
         'status': loan.status.value,
-        'payment_history': loan.paymentHistory
-            .map((e) => {
-                  'amount': e['amount'],
-                  'timestamp': e['timestamp'] is DateTime
-                      ? (e['timestamp'] as DateTime).toIso8601String()
-                      : e['timestamp'].toString(),
-                })
-            .toList(),
+        'payment_history': loan.serializedPaymentHistory(),
       });
 
       if (response.statusCode == 200 || response.statusCode == 202) {
@@ -345,14 +496,7 @@ class LoanController extends GetxController {
           await ApiService.put('/loans/$loanId?user_id=$userId', body: {
         'paid_amount': loan.paidAmount.value,
         'status': loan.status.value,
-        'payment_history': loan.paymentHistory
-            .map((e) => {
-                  'amount': e['amount'],
-                  'timestamp': e['timestamp'] is DateTime
-                      ? (e['timestamp'] as DateTime).toIso8601String()
-                      : e['timestamp'].toString(),
-                })
-            .toList(),
+        'payment_history': loan.serializedPaymentHistory(),
       });
 
       if (response.statusCode == 200 || response.statusCode == 202) {
@@ -404,14 +548,7 @@ class LoanController extends GetxController {
           await ApiService.put('/loans/$loanId?user_id=$userId', body: {
         'paid_amount': loan.paidAmount.value,
         'status': loan.status.value,
-        'payment_history': loan.paymentHistory
-            .map((e) => {
-                  'amount': e['amount'],
-                  'timestamp': e['timestamp'] is DateTime
-                      ? (e['timestamp'] as DateTime).toIso8601String()
-                      : e['timestamp'].toString(),
-                })
-            .toList(),
+        'payment_history': loan.serializedPaymentHistory(),
       });
 
       if (response.statusCode == 200 || response.statusCode == 202) {

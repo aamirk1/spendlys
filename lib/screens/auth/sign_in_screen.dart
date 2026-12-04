@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -37,10 +35,10 @@ class _SignInScreenState extends State<SignInScreen>
 
     _fadeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 350),
     );
 
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
+    _fadeAnim = Tween<double>(begin: 0.2, end: 1).animate(
       CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
     );
 
@@ -83,34 +81,40 @@ class _SignInScreenState extends State<SignInScreen>
       // ),
       body: Stack(
         children: [
-          // Background ambient decoration
+          // Background ambient decoration (lightweight radial gradients instead of expensive full-screen BackdropFilter blur)
           Positioned(
             top: -50,
             right: -100,
             child: Container(
-              width: size.width * 0.7,
-              height: size.width * 0.7,
+              width: size.width * 0.75,
+              height: size.width * 0.75,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primary.withOpacity(isDark ? 0.08 : 0.03),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                    AppColors.primary.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
           ),
           Positioned(
-            bottom: 50,
+            bottom: 40,
             left: -100,
             child: Container(
-              width: size.width * 0.7,
-              height: size.width * 0.7,
+              width: size.width * 0.75,
+              height: size.width * 0.75,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.secondary.withOpacity(isDark ? 0.05 : 0.02),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.secondary.withValues(alpha: isDark ? 0.10 : 0.06),
+                    AppColors.secondary.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
-          ),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 80.0, sigmaY: 80.0),
-            child: Container(color: Colors.transparent),
           ),
 
           SafeArea(
@@ -811,24 +815,28 @@ class _PremiumButtonState extends State<_PremiumButton>
               child: Stack(
                 children: [
                   if (!loading)
-                    AnimatedBuilder(
-                      animation: _shimCtrl,
-                      builder: (_, __) {
-                        return Positioned.fill(
-                          child: ShaderMask(
-                            shaderCallback: (bounds) => LinearGradient(
-                              begin: Alignment(-1.5 + _shimCtrl.value * 3.5, 0),
-                              end: Alignment(-0.5 + _shimCtrl.value * 3.5, 0),
-                              colors: [
-                                Colors.white.withOpacity(0.0),
-                                Colors.white.withOpacity(0.15),
-                                Colors.white.withOpacity(0.0),
-                              ],
-                            ).createShader(bounds),
-                            child: Container(color: Colors.white),
-                          ),
-                        );
-                      },
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _shimCtrl,
+                          builder: (_, __) {
+                            return ShaderMask(
+                              shaderCallback: (bounds) => LinearGradient(
+                                begin:
+                                    Alignment(-1.5 + _shimCtrl.value * 3.5, 0),
+                                end:
+                                    Alignment(-0.5 + _shimCtrl.value * 3.5, 0),
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.0),
+                                  Colors.white.withValues(alpha: 0.15),
+                                  Colors.white.withValues(alpha: 0.0),
+                                ],
+                              ).createShader(bounds),
+                              child: Container(color: Colors.white),
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   Center(
                     child: loading

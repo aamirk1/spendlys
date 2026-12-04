@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:spendly/controllers/auth_controller.dart';
 
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
-import 'package:spendly/res/components/shimmer_loading.dart';
+import 'package:spendly/res/components/custom_button.dart';
 
 class PhoneInputScreen extends StatelessWidget {
   PhoneInputScreen({super.key});
@@ -95,45 +95,30 @@ class PhoneInputScreen extends StatelessWidget {
                     );
                   }),
                   const SizedBox(height: 32),
-                  Obx(() => SizedBox(
-                        width: double.infinity,
+                  Obx(() => CustomButton(
+                        text: controller.isSignUp.value
+                            ? "Create Account"
+                            : "Login",
+                        isLoading: controller.isLoading.value,
+                        borderRadius: 12,
                         height: 56,
-                        child: ElevatedButton(
-                          onPressed: (controller.isLoading.value)
-                              ? null
-                              : () {
-                                  if (controller
-                                      .phoneController.text.isNotEmpty) {
-                                    if (controller.isSignUp.value &&
-                                        controller.nameController.text
-                                            .trim()
-                                            .isEmpty) {
-                                      Get.snackbar(
-                                          "Error", "Please enter your name",
-                                          snackPosition: SnackPosition.BOTTOM);
-                                      return;
-                                    }
-                                    controller.sendOTP(
-                                        controller.phoneController.text);
-                                  } else {
-                                    Get.snackbar("Error",
-                                        "Please enter a valid phone number",
-                                        snackPosition: SnackPosition.BOTTOM);
-                                  }
-                                },
-                          style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: controller.isLoading.value
-                              ? const ButtonShimmer()
-                              : Text(
-                                  controller.isSignUp.value
-                                      ? "Create Account"
-                                      : "Login",
-                                  style: const TextStyle(fontSize: 18),
-                                ),
-                        ),
+                        fontSize: 18,
+                        onPressed: () async {
+                          if (controller.phoneController.text.isNotEmpty) {
+                            if (controller.isSignUp.value &&
+                                controller.nameController.text.trim().isEmpty) {
+                              Get.snackbar("Error", "Please enter your name",
+                                  snackPosition: SnackPosition.BOTTOM);
+                              return;
+                            }
+                            await controller
+                                .sendOTP(controller.phoneController.text);
+                          } else {
+                            Get.snackbar(
+                                "Error", "Please enter a valid phone number",
+                                snackPosition: SnackPosition.BOTTOM);
+                          }
+                        },
                       )),
                 ],
               ),

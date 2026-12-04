@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:spendly/controllers/group_split_controller.dart';
 import 'package:spendly/models/group_split_model.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/screens/group_split/widgets/detail_header_card.dart';
 import 'package:spendly/screens/group_split/widgets/detail_stats_card.dart';
 import 'package:spendly/screens/group_split/widgets/expense_item_sheet.dart';
@@ -208,7 +209,12 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                           style: TextStyle(color: Colors.grey)),
                     ),
                     const SizedBox(width: 8),
-                    ElevatedButton(
+                    CustomButton(
+                      text: 'Save',
+                      width: 110,
+                      height: 44,
+                      borderRadius: 10,
+                      fontSize: 14,
                       onPressed: () async {
                         if (!formKey.currentState!.validate()) return;
                         final newPaid = double.parse(amtCtrl.text.trim());
@@ -217,7 +223,6 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                         member.settledAmount =
                             (newPaid - expPaid).clamp(0.0, double.infinity);
                         member.isPaid.value = newPaid >= member.shareAmount - 0.01;
-                        Get.back();
                         await _controller.updateGroupSplit(
                           _split,
                           partialBody: {
@@ -225,21 +230,9 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                 _split.members.map((m) => m.toMap()).toList(),
                           },
                         );
+                        if (Get.isDialogOpen ?? false) Get.back();
                         if (mounted) setState(() {});
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text(
-                        'Save',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -371,7 +364,12 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                           style: TextStyle(color: Colors.grey)),
                     ),
                     const SizedBox(width: 8),
-                    ElevatedButton(
+                    CustomButton(
+                      text: 'Add',
+                      width: 110,
+                      height: 44,
+                      borderRadius: 10,
+                      fontSize: 14,
                       onPressed: () async {
                         if (!formKey.currentState!.validate()) return;
                         final newMember = Member(
@@ -383,23 +381,10 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                           paidAmount: 0.0.obs,
                           isPaid: false.obs,
                         );
-                        Get.back();
                         await _controller.addMemberToSplit(_split, newMember);
+                        if (Get.isDialogOpen ?? false) Get.back();
                         if (mounted) setState(() {});
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: const Text(
-                        'Add',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -525,10 +510,14 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                               style: TextStyle(color: Colors.grey)),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton(
+                        CustomButton(
+                          text: 'Save',
+                          width: 110,
+                          height: 44,
+                          borderRadius: 10,
+                          fontSize: 14,
                           onPressed: () async {
                             if (!formKey.currentState!.validate()) return;
-                            Get.back();
                             await _controller.updateGroupSplit(
                               _split,
                               partialBody: {
@@ -537,21 +526,9 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                 'split_type': selectedType,
                               },
                             );
+                            if (Get.isDialogOpen ?? false) Get.back();
                             if (mounted) setState(() {});
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: const Text(
-                            'Save',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                         ),
                       ],
                     ),
@@ -608,7 +585,9 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
           color: Theme.of(context).cardColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -696,6 +675,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
             ),
             const SizedBox(height: 16),
           ],
+          ),
         ),
       ),
     );

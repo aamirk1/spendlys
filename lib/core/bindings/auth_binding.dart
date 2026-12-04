@@ -6,10 +6,14 @@ import 'package:spendly/services/auth_service.dart';
 class AuthBinding extends Bindings {
   @override
   void dependencies() {
-    Get.lazyPut(() => SignInController());
-    Get.lazyPut(() => AuthController());
     if (!Get.isRegistered<AuthService>()) {
-      Get.lazyPut(() => AuthService());
+      Get.lazyPut(() => AuthService(), fenix: true);
+    }
+    if (!Get.isRegistered<SignInController>()) {
+      Get.lazyPut(() => SignInController(), fenix: true);
+    }
+    if (!Get.isRegistered<AuthController>()) {
+      Get.lazyPut(() => AuthController(), fenix: true);
     }
   }
 }

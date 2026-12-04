@@ -1070,11 +1070,16 @@ class InvoiceListView extends StatelessWidget {
   void _showFilterSheet(BuildContext context, InvoiceListController controller) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1148,6 +1153,8 @@ class InvoiceListView extends StatelessWidget {
               ),
             )
           ],
+            ),
+          ),
         ),
       ),
     );

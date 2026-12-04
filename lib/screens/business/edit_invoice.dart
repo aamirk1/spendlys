@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/core/services/reminder_notification_service.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/api_service.dart';
@@ -412,23 +413,14 @@ class EditInvoiceView extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 32),
-                            SizedBox(
-                              width: double.infinity,
+                            CustomButton(
+                              text: "UPDATE INVOICE",
+                              isLoading: controller.isLoading.value,
+                              backgroundColor: primaryColor,
+                              borderRadius: 14,
                               height: 52,
-                              child: ElevatedButton(
-                                onPressed: controller.isLoading.value ? null : controller.updateInvoice,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColor,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                  elevation: 0,
-                                ),
-                                child: const Text("UPDATE INVOICE",
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.5)),
-                              ),
+                              fontSize: 14,
+                              onPressed: controller.updateInvoice,
                             ),
                           ],
                         ),
@@ -436,10 +428,6 @@ class EditInvoiceView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (controller.isLoading.value)
-                  const Center(
-                      child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(primaryColor))),
               ],
             )),
       ),
@@ -534,7 +522,9 @@ class EditInvoiceView extends StatelessWidget {
               decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-              child: SingleChildScrollView(
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
                 child: Form(
                   key: k,
                   child: Column(
@@ -634,6 +624,7 @@ class EditInvoiceView extends StatelessWidget {
                       const SizedBox(height: 20),
                     ],
                   ),
+                ),
                 ),
               ),
             ));

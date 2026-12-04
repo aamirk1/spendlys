@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/api_service.dart';
 import 'package:spendly/utils/utils.dart';
@@ -370,23 +371,14 @@ class EditQuotationView extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 32),
-                            SizedBox(
-                              width: double.infinity,
+                            CustomButton(
+                              text: "SAVE CHANGES",
+                              isLoading: controller.isLoading.value,
+                              backgroundColor: primaryColor,
+                              borderRadius: 14,
                               height: 52,
-                              child: ElevatedButton(
-                                onPressed: controller.isLoading.value ? null : controller.updateQuotation,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColor,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                  elevation: 0,
-                                ),
-                                child: const Text("SAVE CHANGES",
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.5)),
-                              ),
+                              fontSize: 14,
+                              onPressed: controller.updateQuotation,
                             ),
                           ],
                         ),
@@ -394,10 +386,6 @@ class EditQuotationView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (controller.isLoading.value)
-                  const Center(
-                      child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(primaryColor))),
               ],
             )),
       ),
@@ -492,7 +480,9 @@ class EditQuotationView extends StatelessWidget {
               decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-              child: SingleChildScrollView(
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
                 child: Form(
                   key: k,
                   child: Column(
@@ -592,6 +582,7 @@ class EditQuotationView extends StatelessWidget {
                       const SizedBox(height: 20),
                     ],
                   ),
+                ),
                 ),
               ),
             ));

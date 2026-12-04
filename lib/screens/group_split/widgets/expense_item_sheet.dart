@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/models/group_split_model.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/utils/colors.dart';
 import 'package:spendly/utils/utils.dart';
 import 'package:spendly/widgets/animated_calendar_picker.dart';
@@ -62,7 +63,6 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
   bool _splitAll = true;
   final Set<String> _selectedMemberKeys = {};
   final Map<String, TextEditingController> _shareCtrls = {};
-  bool _isSaving = false;
 
   bool get _isEditing => widget.initialExpense != null;
 
@@ -138,8 +138,7 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
         .toList();
   }
 
-  String get _effectiveSplitType =>
-      _overrideSplitType ?? widget.groupSplitType;
+  String get _effectiveSplitType => _overrideSplitType ?? widget.groupSplitType;
 
   Future<void> _pickDate() async {
     final picked = await AnimatedCalendarPicker.showSingleDate(
@@ -222,9 +221,10 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
       }
     }
 
-    final splitAmong = (_splitAll || participants.length == widget.members.length)
-        ? <String>[]
-        : participants.map(_memberKey).toList();
+    final splitAmong =
+        (_splitAll || participants.length == widget.members.length)
+            ? <String>[]
+            : participants.map(_memberKey).toList();
 
     final expense = GroupSplitExpense(
       id: widget.initialExpense?.id ?? const Uuid().v4(),
@@ -240,16 +240,9 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
       notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
     );
 
-    setState(() => _isSaving = true);
-    try {
-      await widget.onSave(expense);
-      if (mounted && (Get.isBottomSheetOpen ?? false)) {
-        Get.back();
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+    await widget.onSave(expense);
+    if (mounted && (Get.isBottomSheetOpen ?? false)) {
+      Get.back();
     }
   }
 
@@ -415,8 +408,7 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
                           ChoiceChip(
                             label: const Text('Not Specified'),
                             selected: _paidBy == null,
-                            selectedColor:
-                                AppColors.primary.withOpacity(0.16),
+                            selectedColor: AppColors.primary.withOpacity(0.16),
                             onSelected: (_) {
                               setState(() {
                                 _paidBy = null;
@@ -486,8 +478,7 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
                           return FilterChip(
                             label: Text(m.name),
                             selected: isSelected,
-                            selectedColor:
-                                AppColors.primary.withOpacity(0.16),
+                            selectedColor: AppColors.primary.withOpacity(0.16),
                             checkmarkColor: AppColors.primary,
                             onSelected: (selected) {
                               setState(() {
@@ -538,8 +529,7 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _splitTypeChip(
-                              null,
+                          _splitTypeChip(null,
                               'Group (${widget.groupSplitType.capitalizeFirst})'),
                           _splitTypeChip('equal', 'Equal'),
                           _splitTypeChip('unequal', 'Unequal ₹'),
@@ -566,7 +556,8 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
                             children: participants.map((m) {
                               final key = _memberKey(m);
                               final ctrl = _shareCtrls[key]!;
-                              final val = double.tryParse(ctrl.text.trim()) ?? 0;
+                              final val =
+                                  double.tryParse(ctrl.text.trim()) ?? 0;
                               final calcPreview =
                                   _overrideSplitType == 'percentage'
                                       ? (val / 100.0) * totalAmount
@@ -640,35 +631,13 @@ class _ExpenseItemBottomSheetState extends State<ExpenseItemBottomSheet> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
+                      CustomButton(
+                        text: _isEditing ? 'Update Expense' : 'Add Expense',
+                        backgroundColor: AppColors.primary,
+                        borderRadius: 14,
                         height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isSaving ? null : _handleSave,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: _isSaving
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Text(
-                                  _isEditing ? 'Update Expense' : 'Add Expense',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
+                        fontSize: 15,
+                        onPressed: _handleSave,
                       ),
                     ],
                   ),

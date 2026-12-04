@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/api_service.dart';
 import 'package:spendly/utils/utils.dart';
@@ -403,31 +404,13 @@ class BusinessProfileView extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 35),
-                              SizedBox(
-                                width: double.infinity,
+                              CustomButton(
+                                text: "SAVE PROFILE",
+                                isLoading: controller.isLoading.value,
+                                backgroundColor: Colors.blueAccent,
+                                borderRadius: 15,
                                 height: 55,
-                                child: ElevatedButton(
-                                  onPressed: controller.isLoading.value
-                                      ? null
-                                      : controller.saveProfile,
-                                  style: ElevatedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    backgroundColor: Colors.blueAccent,
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(15)),
-                                    elevation: 8,
-                                    shadowColor:
-                                        Colors.blueAccent.withOpacity(0.4),
-                                  ),
-                                  child: const Text(
-                                    "SAVE PROFILE",
-                                    style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 1.5),
-                                  ),
-                                ),
+                                onPressed: controller.saveProfile,
                               ),
                               const SizedBox(height: 40),
                             ],

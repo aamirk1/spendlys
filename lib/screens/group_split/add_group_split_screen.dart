@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:spendly/controllers/group_split_controller.dart';
 import 'package:spendly/models/group_split_model.dart';
 import 'package:spendly/models/myuser.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/screens/group_split/widgets/bill_details_card.dart';
 import 'package:spendly/screens/group_split/widgets/expense_item_sheet.dart';
 import 'package:spendly/screens/group_split/widgets/member_form_card.dart';
@@ -305,7 +306,7 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
     return true;
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_validateSplits()) return;
 
@@ -348,7 +349,7 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
       createdAt: DateTime.now(),
     );
 
-    Get.find<GroupSplitController>().addGroupSplit(newSplit);
+    await Get.find<GroupSplitController>().addGroupSplit(newSplit);
   }
 
   @override
@@ -436,8 +437,7 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color:
-                                          AppColors.primary.withOpacity(0.1),
+                                      color: AppColors.primary.withOpacity(0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Icon(
@@ -527,8 +527,8 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                                   TextButton.icon(
                                     onPressed: () =>
                                         _openAddOrEditExpenseSheet(),
-                                    icon: const Icon(Icons.add_rounded,
-                                        size: 16),
+                                    icon:
+                                        const Icon(Icons.add_rounded, size: 16),
                                     label: const Text('Add Item'),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.primary,
@@ -557,8 +557,7 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                                 const SizedBox(height: 8),
                                 ListView.separated(
                                   shrinkWrap: true,
-                                  physics:
-                                      const NeverScrollableScrollPhysics(),
+                                  physics: const NeverScrollableScrollPhysics(),
                                   itemCount: _expenseItems.length,
                                   separatorBuilder: (_, __) => Divider(
                                     height: 12,
@@ -743,24 +742,11 @@ class _AddGroupSplitScreenState extends State<AddGroupSplitScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton(
+                      child: CustomButton(
+                        text: 'Save Split Group',
+                        borderRadius: 12,
+                        height: 50,
                         onPressed: _submit,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 2,
-                        ),
-                        child: const Text(
-                          'Save Split Group',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                       ),
                     ),
                   ],

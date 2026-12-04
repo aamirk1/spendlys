@@ -141,7 +141,10 @@ class AppSettingsScreen extends StatelessWidget {
           color: Get.isDarkMode ? Colors.grey.shade900 : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
@@ -168,8 +171,11 @@ class AppSettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
           ],
+            ),
+          ),
         ),
       ),
+      isScrollControlled: true,
     );
   }
 

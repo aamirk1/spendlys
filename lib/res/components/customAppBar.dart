@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
-  final Color backgroundColor;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
   final bool centerTitle;
   final bool automaticallyImplyLeading;
   final List<Widget>? actions;
@@ -12,7 +13,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   const CustomAppBar({
     super.key,
     required this.title,
-    this.backgroundColor = Colors.blue,
+    this.backgroundColor,
+    this.foregroundColor,
     this.centerTitle = true,
     this.automaticallyImplyLeading = true,
     this.actions,
@@ -22,10 +24,25 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final bgColor = backgroundColor ?? theme.cardColor;
+    final fgColor = foregroundColor ??
+        theme.appBarTheme.foregroundColor ??
+        (isDark ? Colors.white : Colors.black87);
+
     return AppBar(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      backgroundColor: backgroundColor,
-      foregroundColor: Colors.white,
+      title: Text(
+        title,
+        style: TextStyle(fontWeight: FontWeight.bold, color: fgColor),
+      ),
+      backgroundColor: bgColor,
+      foregroundColor: fgColor,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      iconTheme: IconThemeData(color: fgColor),
+      actionsIconTheme: IconThemeData(color: fgColor),
       centerTitle: centerTitle,
       automaticallyImplyLeading: automaticallyImplyLeading,
       leading: leading,

@@ -40,6 +40,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
   String paymentMode = 'Cash';
   DateTime? expectedReturnDate;
   late DateTime date;
+  Loan? _selectedExistingLoan;
+  double _enteredAmount = 0.0;
 
   bool get isEditMode => widget.loan != null;
 
@@ -82,11 +84,351 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         TextEditingController(text: widget.loan?.personPhone ?? "");
     amountController = TextEditingController(
         text: widget.loan != null ? widget.loan!.amount.toString() : "");
+    _enteredAmount = double.tryParse(amountController.text) ?? 0.0;
     reasonController = TextEditingController(text: widget.loan?.reason ?? "");
     type = widget.loan?.type ?? 'borrowed';
     paymentMode = widget.loan?.paymentMode ?? 'Cash';
     expectedReturnDate = widget.loan?.expectedReturnDate;
     date = widget.loan?.date ?? DateTime.now();
+  }
+
+  String _normalizePhone(String? raw) {
+    if (raw == null) return '';
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > 10) return digits.substring(digits.length - 10);
+    return digits;
+  }
+
+  void _selectExistingLoan(Loan loan) {
+    setState(() {
+      _selectedExistingLoan = loan;
+      personController.text = loan.personName;
+      phoneController.text = loan.personPhone ?? '';
+      if (loan.paymentMode != null && loan.paymentMode!.isNotEmpty) {
+        paymentMode = loan.paymentMode!;
+      }
+      expectedReturnDate = loan.expectedReturnDate;
+    });
+  }
+
+  void _clearSelectedExistingLoan({bool clearInputs = true}) {
+    setState(() {
+      _selectedExistingLoan = null;
+      if (clearInputs) {
+        personController.clear();
+        phoneController.clear();
+      }
+    });
+  }
+
+  Loan? _findExactMatchOpenLoan() {
+    final openLoans = widget.controller.getOpenLoansForType(type);
+    final enteredPhone = _normalizePhone(phoneController.text);
+    final enteredName = personController.text.trim().toLowerCase();
+
+    for (final loan in openLoans) {
+      final loanPhone = _normalizePhone(loan.personPhone);
+      if (enteredPhone.isNotEmpty &&
+          loanPhone.isNotEmpty &&
+          enteredPhone == loanPhone) {
+        return loan;
+      }
+      if (enteredName.isNotEmpty &&
+          loan.personName.trim().toLowerCase() == enteredName) {
+        return loan;
+      }
+    }
+    return null;
+  }
+
+  void _showExistingLoanPickerSheet() {
+    final openLoans = widget.controller.getOpenLoansForType(type);
+    final RxString sheetQuery = ''.obs;
+
+    Get.bottomSheet(
+      Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.72,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "Select Existing ${type == 'lent' ? 'Lent' : 'Borrowed'} Loan",
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Add more amount to an open loan without creating a duplicate entry.",
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              onChanged: (v) => sheetQuery.value = v.trim().toLowerCase(),
+              decoration: InputDecoration(
+                hintText: "Search by name or phone",
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                filled: true,
+                fillColor: const Color(0xFFF8F9FD),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade200),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade200),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: Obx(() {
+                final q = sheetQuery.value;
+                final filtered = openLoans.where((loan) {
+                  if (q.isEmpty) return true;
+                  return loan.personName.toLowerCase().contains(q) ||
+                      (loan.personPhone?.toLowerCase().contains(q) ?? false);
+                }).toList();
+
+                if (filtered.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Center(
+                      child: Text(
+                        "No matching open $type loans found.",
+                        style: TextStyle(color: Colors.grey.shade500),
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final loan = filtered[idx];
+                    final remaining = loan.amount - loan.paidAmount.value;
+                    final isSelected = _selectedExistingLoan?.id == loan.id;
+                    return ListTile(
+                      onTap: () {
+                        Get.back();
+                        _selectExistingLoan(loan);
+                      },
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: isSelected
+                              ? themePrimary
+                              : Colors.grey.shade200,
+                        ),
+                      ),
+                      tileColor: isSelected
+                          ? themePrimary.withOpacity(0.05)
+                          : const Color(0xFFF8F9FD),
+                      leading: CircleAvatar(
+                        backgroundColor: themePrimary.withOpacity(0.12),
+                        child: Text(
+                          loan.personName.isNotEmpty
+                              ? loan.personName[0].toUpperCase()
+                              : '?',
+                          style: const TextStyle(
+                            color: themePrimary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        loan.personName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      subtitle: Text(
+                        "Current: ₹${NumberFormat('#,##,###').format(loan.amount)} • Pending: ₹${NumberFormat('#,##,###').format(remaining)}",
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: themePrimary,
+                      ),
+                    );
+                  },
+                );
+              }),
+            ),
+          ],
+          ),
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
+  Widget _buildExistingLoanSection() {
+    if (_selectedExistingLoan != null) {
+      final loan = _selectedExistingLoan!;
+      final remaining = loan.amount - loan.paidAmount.value;
+      return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: themePrimary.withOpacity(0.07),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: themePrimary.withOpacity(0.25)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.link_rounded, color: themePrimary, size: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Adding to existing ${loan.type} loan",
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: themePrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    "Current: ₹${NumberFormat('#,##,###').format(loan.amount)} • Pending: ₹${NumberFormat('#,##,###').format(remaining)}",
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: _showExistingLoanPickerSheet,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                "Change",
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+            ),
+            IconButton(
+              onPressed: () => _clearSelectedExistingLoan(clearInputs: true),
+              icon: const Icon(Icons.close_rounded, size: 18),
+              color: Colors.grey.shade600,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              tooltip: "Switch to new loan",
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Obx(() {
+      final openLoans = widget.controller.getOpenLoansForType(type);
+      if (openLoans.isEmpty) return const SizedBox.shrink();
+
+      final quickList = openLoans.take(5).toList();
+      return Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Add to Existing Open Loan",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _showExistingLoanPickerSheet,
+                  child: Text(
+                    "Browse All (${openLoans.length})",
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: themePrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: quickList.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) {
+                  final loan = quickList[idx];
+                  return ActionChip(
+                    avatar: const Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 15,
+                      color: themePrimary,
+                    ),
+                    label: Text(
+                      "${loan.personName} • ₹${NumberFormat('#,##,###').format(loan.amount)}",
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    backgroundColor: const Color(0xFFF8F9FD),
+                    side: BorderSide(color: themePrimary.withOpacity(0.25)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    onPressed: () => _selectExistingLoan(loan),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   @override
@@ -126,15 +468,17 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
     String? Function(String?)? validator, {
     int maxLines = 1,
     Widget? suffixIcon,
+    bool readOnly = false,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
-      style: const TextStyle(
+      readOnly: readOnly,
+      style: TextStyle(
         fontSize: 15,
-        color: Colors.black87,
+        color: readOnly ? Colors.grey.shade700 : Colors.black87,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
@@ -192,7 +536,17 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         children: [
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => type = 'borrowed'),
+              onTap: () {
+                setState(() {
+                  type = 'borrowed';
+                  if (_selectedExistingLoan != null &&
+                      _selectedExistingLoan!.type != 'borrowed') {
+                    _selectedExistingLoan = null;
+                    personController.clear();
+                    phoneController.clear();
+                  }
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -231,7 +585,17 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => type = 'lent'),
+              onTap: () {
+                setState(() {
+                  type = 'lent';
+                  if (_selectedExistingLoan != null &&
+                      _selectedExistingLoan!.type != 'lent') {
+                    _selectedExistingLoan = null;
+                    personController.clear();
+                    phoneController.clear();
+                  }
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 10),
@@ -509,7 +873,11 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           onPressed: () => Get.back(),
         ),
         title: Text(
-          isEditMode ? 'edit_transaction'.tr : 'new_transaction'.tr,
+          isEditMode
+              ? 'edit_transaction'.tr
+              : (_selectedExistingLoan != null
+                  ? 'Add to Existing Loan'
+                  : 'new_transaction'.tr),
           style: const TextStyle(
               fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 18),
         ),
@@ -558,6 +926,12 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                         decimal: true),
+                                onChanged: (val) {
+                                  setState(() {
+                                    _enteredAmount =
+                                        double.tryParse(val) ?? 0.0;
+                                  });
+                                },
                                 style: const TextStyle(
                                   fontSize: 48,
                                   fontWeight: FontWeight.bold,
@@ -580,7 +954,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                                   if (value == null || value.isEmpty) {
                                     return 'amount_required'.tr;
                                   }
-                                  if (double.tryParse(value) == null) {
+                                  final parsed = double.tryParse(value);
+                                  if (parsed == null || parsed <= 0) {
                                     return 'invalid_amount'.tr;
                                   }
                                   return null;
@@ -589,6 +964,25 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                             ),
                           ],
                         ),
+                        if (!isEditMode && _selectedExistingLoan != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: themePrimary.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              "Current: ₹${NumberFormat('#,##,###.##').format(_selectedExistingLoan!.amount)}  →  New Total: ₹${NumberFormat('#,##,###.##').format(_selectedExistingLoan!.amount + (_enteredAmount > 0 ? _enteredAmount : 0))}",
+                              style: const TextStyle(
+                                color: themePrimary,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         buildSleekTypeSelector(),
                       ],
@@ -623,7 +1017,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 16),
+                        if (!isEditMode) _buildExistingLoanSection(),
                         _buildSleekInputField(
                           personController,
                           'contact_name'.tr,
@@ -633,11 +1028,14 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                           (value) => (value == null || value.isEmpty)
                               ? 'name_required'.tr
                               : null,
-                          suffixIcon: IconButton(
-                            icon: const Icon(Icons.contacts_rounded,
-                                color: themePrimary),
-                            onPressed: _pickContact,
-                          ),
+                          readOnly: _selectedExistingLoan != null,
+                          suffixIcon: _selectedExistingLoan != null
+                              ? null
+                              : IconButton(
+                                  icon: const Icon(Icons.contacts_rounded,
+                                      color: themePrimary),
+                                  onPressed: _pickContact,
+                                ),
                         ),
                         const SizedBox(height: 16),
                         _buildSleekInputField(
@@ -647,6 +1045,10 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                           Icons.phone_iphone_rounded,
                           TextInputType.phone,
                           (value) {
+                            if (_selectedExistingLoan != null &&
+                                (value == null || value.isEmpty)) {
+                              return null;
+                            }
                             if (value == null || value.isEmpty) {
                               return 'amount_required'.tr;
                             }
@@ -655,6 +1057,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                             }
                             return null;
                           },
+                          readOnly: _selectedExistingLoan != null,
                         ),
                       ],
                     ),
@@ -759,8 +1162,11 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
 
                   // Action Button
                   Obx(() => CustomButton(
-                        text:
-                            isEditMode ? 'update_record'.tr : 'save_record'.tr,
+                        text: isEditMode
+                            ? 'update_record'.tr
+                            : (_selectedExistingLoan != null
+                                ? 'Add to Existing Loan'
+                                : 'save_record'.tr),
                         isLoading: widget.controller.isLoading.value,
                         gradient: const LinearGradient(
                           colors: [
@@ -772,17 +1178,21 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         ),
                         onPressed: () async {
                           if (_formKey.currentState!.validate()) {
-                            if (expectedReturnDate == null) {
+                            if (_selectedExistingLoan == null &&
+                                expectedReturnDate == null) {
                               Utils.showSnackbar(
                                   "warning".tr, "set_return_date".tr);
                               return;
                             }
 
+                            final enteredAmt =
+                                double.parse(amountController.text);
+
                             if (isEditMode) {
                               final updatedLoan = widget.loan!.copyWith(
                                 personName: personController.text,
                                 personPhone: phoneController.text,
-                                amount: double.parse(amountController.text),
+                                amount: enteredAmt,
                                 type: type,
                                 paymentMode: paymentMode,
                                 reason: reasonController.text,
@@ -790,13 +1200,70 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                                 expectedReturnDate: expectedReturnDate,
                               );
                               await widget.controller.updateLoan(updatedLoan);
+                            } else if (_selectedExistingLoan != null) {
+                              await widget.controller.addMoreToLoan(
+                                loanId: _selectedExistingLoan!.id,
+                                additionalAmount: enteredAmt,
+                                paymentMode: paymentMode,
+                                reason: reasonController.text,
+                                date: date,
+                                expectedReturnDate: expectedReturnDate,
+                                navigateAfterSave: true,
+                              );
                             } else {
+                              final matchingLoan = _findExactMatchOpenLoan();
+                              if (matchingLoan != null) {
+                                final shouldMerge = await Get.dialog<bool>(
+                                  AlertDialog(
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(20)),
+                                    title: const Text(
+                                      "Existing Open Loan Found",
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    content: Text(
+                                      "You already have an open $type loan with ${matchingLoan.personName} (Current: ₹${NumberFormat('#,##,###.##').format(matchingLoan.amount)}).\n\nAdd ₹${NumberFormat('#,##,###.##').format(enteredAmt)} to this existing loan (New Total: ₹${NumberFormat('#,##,###.##').format(matchingLoan.amount + enteredAmt)})?",
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Get.back(result: false),
+                                        child: const Text("Create Separate"),
+                                      ),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: themePrimary,
+                                          foregroundColor: Colors.white,
+                                        ),
+                                        onPressed: () => Get.back(result: true),
+                                        child: const Text("Add to Existing"),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (shouldMerge == null) return;
+                                if (shouldMerge) {
+                                  await widget.controller.addMoreToLoan(
+                                    loanId: matchingLoan.id,
+                                    additionalAmount: enteredAmt,
+                                    paymentMode: paymentMode,
+                                    reason: reasonController.text,
+                                    date: date,
+                                    expectedReturnDate: expectedReturnDate,
+                                    navigateAfterSave: true,
+                                  );
+                                  return;
+                                }
+                              }
+
                               final loan = Loan(
                                 userId: widget.myUser.userId,
                                 id: const Uuid().v4(),
                                 personName: personController.text,
                                 personPhone: phoneController.text,
-                                amount: double.parse(amountController.text),
+                                amount: enteredAmt,
                                 paidAmount: 0.0.obs,
                                 expectedReturnDate: expectedReturnDate!,
                                 reason: reasonController.text,

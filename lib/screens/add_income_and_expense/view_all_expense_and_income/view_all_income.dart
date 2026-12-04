@@ -7,6 +7,7 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:spendly/utils/colors.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
 import 'package:spendly/res/routes/routes_name.dart';
+import 'package:spendly/widgets/edit_transaction_sheet.dart';
 
 class ViewAllIncome extends StatefulWidget {
   const ViewAllIncome({super.key});
@@ -718,98 +719,15 @@ class _ViewAllIncomeState extends State<ViewAllIncome>
   }
 
   void _editIncome(BuildContext context, Map<String, dynamic> income) {
-    TextEditingController amountController =
-        TextEditingController(text: income['amount'].toString());
-    TextEditingController descriptionController =
-        TextEditingController(text: income['description']);
-    String selectedCategory = income['category'];
-
-    Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 20),
-              const Text("Edit Income",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 24),
-              TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: "Amount",
-                  prefixIcon: const Icon(Icons.currency_rupee),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: descriptionController,
-                decoration: InputDecoration(
-                  labelText: "Description",
-                  prefixIcon: const Icon(Icons.description),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: selectedCategory,
-                items: incomeController.incomeCategories.map((category) {
-                  return DropdownMenuItem(
-                      value: category['name'] as String,
-                      child: Text(category['name'] as String));
-                }).toList(),
-                onChanged: (value) => selectedCategory = value!,
-                decoration: InputDecoration(
-                  labelText: "Category",
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: () {
-                    incomeController.updateIncome(income['id'], {
-                      'amount': double.parse(amountController.text.trim()),
-                      'description': descriptionController.text.trim(),
-                      'category': selectedCategory,
-                      'date': (income['date'] as DateTime).toIso8601String(),
-                    });
-                    Get.back();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: const Text("Save Changes",
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
-      ),
+    showEditTransactionSheet(
+      context: context,
+      transaction: income,
+      isExpense: false,
+      sortedCategories: incomeController.sortedIncomeCategories,
+      categoryUsageCounts: incomeController.categoryUsageCounts,
+      paymentModes: incomeController.paymentModes,
+      onSave: (id, updatedData) =>
+          incomeController.updateIncome(id, updatedData),
     );
   }
 

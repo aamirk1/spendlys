@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:spendly/controllers/feedback_controller.dart';
+import 'package:spendly/res/components/custom_button.dart';
 
 class FeedbackScreen extends StatelessWidget {
   const FeedbackScreen({super.key});
@@ -112,24 +113,13 @@ class FeedbackScreen extends StatelessWidget {
             const SizedBox(height: 40),
 
             // Submit Button
-            SizedBox(
-              width: double.infinity,
+            CustomButton(
+              text: 'Submit Feedback',
+              backgroundColor: Theme.of(context).primaryColor,
+              borderRadius: 12,
               height: 55,
-              child: ElevatedButton(
-                onPressed: () => controller.submitFeedback(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 2,
-                ),
-                child: const Text(
-                  'Submit Feedback',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
+              fontSize: 18,
+              onPressed: () async => await controller.submitFeedback(),
             ),
           ],
         ),

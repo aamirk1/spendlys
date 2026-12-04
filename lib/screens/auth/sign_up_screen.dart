@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -69,34 +68,40 @@ class _SignUpScreenState extends State<SignUpScreen>
       resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // Background ambient decoration
+          // Background ambient decoration (radial gradients avoid expensive full-screen BackdropFilter blur)
           Positioned(
             top: -50,
             right: -100,
             child: Container(
-              width: size.width * 0.7,
-              height: size.width * 0.7,
+              width: size.width * 0.75,
+              height: size.width * 0.75,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.primary.withOpacity(isDark ? 0.08 : 0.03),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                    AppColors.primary.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
           ),
           Positioned(
-            bottom: 50,
+            bottom: 40,
             left: -100,
             child: Container(
-              width: size.width * 0.7,
-              height: size.width * 0.7,
+              width: size.width * 0.75,
+              height: size.width * 0.75,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.secondary.withOpacity(isDark ? 0.05 : 0.02),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.secondary.withValues(alpha: isDark ? 0.10 : 0.06),
+                    AppColors.secondary.withValues(alpha: 0.0),
+                  ],
+                ),
               ),
             ),
-          ),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 80.0, sigmaY: 80.0),
-            child: Container(color: Colors.transparent),
           ),
 
           SafeArea(

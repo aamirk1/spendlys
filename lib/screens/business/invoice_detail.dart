@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/core/services/api_service.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/utils/utils.dart';
 import 'package:spendly/screens/business/invoice_list.dart';
@@ -209,34 +210,29 @@ class InvoiceDetailView extends StatelessWidget {
               if (inv['status'] != 'paid')
                 Column(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
+                    CustomButton(
+                      text: "RECORD PARTIAL PAYMENT",
+                      icon: const Icon(Icons.add_card_rounded,
+                          color: Colors.white, size: 18),
+                      backgroundColor: primaryColor,
+                      borderRadius: 16,
                       height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: () => _showPartialPaymentDialog(context, inv),
-                        icon: const Icon(Icons.add_card_rounded, color: Colors.white, size: 18),
-                        label: const Text("RECORD PARTIAL PAYMENT", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          elevation: 2,
-                          shadowColor: primaryColor.withOpacity(0.3),
-                        ),
-                      ),
+                      fontSize: 14,
+                      onPressed: () => _showPartialPaymentDialog(context, inv),
                     ),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
+                    CustomButton(
+                      text: "MARK AS FULLY PAID",
+                      isOutlined: true,
+                      backgroundColor: Colors.green,
+                      textColor: Colors.green,
+                      borderColor: Colors.green,
+                      icon: const Icon(Icons.check_circle_outline_rounded,
+                          color: Colors.green, size: 18),
+                      borderRadius: 16,
                       height: 52,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _markAsPaid(inv['id']),
-                        icon: const Icon(Icons.check_circle_outline_rounded, color: Colors.green, size: 18),
-                        label: const Text("MARK AS FULLY PAID", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.green, width: 1.5),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        ),
-                      ),
+                      fontSize: 14,
+                      onPressed: () async => await _markAsPaid(inv['id']),
                     ),
                   ],
                 ),
@@ -600,15 +596,19 @@ class InvoiceDetailView extends StatelessWidget {
               actions: [
                 TextButton(
                     onPressed: () => Get.back(), child: const Text("CANCEL")),
-                ElevatedButton(
+                CustomButton(
+                  text: "SAVE PAYMENT",
+                  width: 140,
+                  height: 46,
+                  borderRadius: 12,
+                  fontSize: 13,
+                  backgroundColor: Colors.indigo,
                   onPressed: () async {
                     if (!k.currentState!.validate()) return;
 
                     String? userId = Get.find<AuthService>().currentUserId;
                     if (userId == null) return;
 
-                    Get.dialog(const Center(child: CircularProgressIndicator()),
-                        barrierDismissible: false);
                     try {
                       final payload = {
                         "amount": double.parse(tAmount.text),
@@ -623,7 +623,6 @@ class InvoiceDetailView extends StatelessWidget {
                           },
                           body: payload);
 
-                      Get.back(); // hide loading
                       if (response.statusCode == 200 ||
                           response.statusCode == 201) {
                         Utils.showSnackbar("Success", "Payment recorded!",
@@ -631,20 +630,15 @@ class InvoiceDetailView extends StatelessWidget {
                         if (Get.isRegistered<InvoiceListController>()) {
                           Get.find<InvoiceListController>().fetchInvoices();
                         }
-                        Get.back(); // close dialog
+                        if (Get.isDialogOpen ?? false) Get.back();
                         Get.back(); // return to list
                       } else {
                         Utils.showSnackbar("Error", "Failed: ${response.body}");
                       }
                     } catch (e) {
-                      Get.back(); // hide loading
                       Utils.showSnackbar("Error", "Exception: $e");
                     }
                   },
-                  style:
-                      ElevatedButton.styleFrom(backgroundColor: Colors.indigo),
-                  child: const Text("SAVE PAYMENT",
-                      style: TextStyle(color: Colors.white)),
                 )
               ],
             ));

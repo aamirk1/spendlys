@@ -36,6 +36,21 @@ class Loan {
         status = status,
         paymentHistory = paymentHistory ?? <Map<String, dynamic>>[].obs;
 
+  /// Serialize paymentHistory entries for API / storage requests
+  List<Map<String, dynamic>> serializedPaymentHistory() {
+    return paymentHistory
+        .map((e) => {
+              'amount': e['amount'],
+              'timestamp': e['timestamp'] is DateTime
+                  ? (e['timestamp'] as DateTime).toIso8601String()
+                  : e['timestamp']?.toString(),
+              if (e['entry_type'] != null) 'entry_type': e['entry_type'],
+              if (e['note'] != null) 'note': e['note'],
+              if (e['payment_mode'] != null) 'payment_mode': e['payment_mode'],
+            })
+        .toList();
+  }
+
   /// Convert Loan object to map (for Firestore)
   Map<String, dynamic> toMap() {
     return {
@@ -51,14 +66,7 @@ class Loan {
       'payment_mode': paymentMode,
       'creator_name': creatorName,
       'reason': reason,
-      'paymentHistory': paymentHistory
-          .map((e) => {
-                'amount': e['amount'],
-                'timestamp': e['timestamp'] is DateTime
-                    ? (e['timestamp'] as DateTime).toIso8601String()
-                    : e['timestamp'],
-              })
-          .toList(),
+      'paymentHistory': serializedPaymentHistory(),
     };
   }
 
@@ -109,6 +117,11 @@ class Loan {
           return {
             'amount': (entry['amount'] as num?)?.toDouble() ?? 0.0,
             'timestamp': parseDate(entry['timestamp']),
+            if (entry['entry_type'] != null)
+              'entry_type': entry['entry_type'].toString(),
+            if (entry['note'] != null) 'note': entry['note'].toString(),
+            if (entry['payment_mode'] != null)
+              'payment_mode': entry['payment_mode'].toString(),
           };
         }),
       ),

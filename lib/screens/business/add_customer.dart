@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/screens/business/customers_list.dart';
 import 'package:spendly/utils/validators.dart';
 
@@ -176,42 +177,24 @@ class _AddCustomerViewState extends State<AddCustomerView> {
               // Save Customer Button
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      if (isEdit) {
-                        controller.updateCustomer(customer!['id'].toString());
-                      } else {
-                        controller.addCustomer();
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryColor,
-                      elevation: 4,
-                      shadowColor: primaryColor.withOpacity(0.4),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(isEdit ? Icons.edit_rounded : Icons.save_rounded, color: Colors.white, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          isEdit ? "UPDATE CUSTOMER" : "SAVE CUSTOMER",
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
+                child: CustomButton(
+                  text: isEdit ? "UPDATE CUSTOMER" : "SAVE CUSTOMER",
+                  icon: Icon(
+                    isEdit ? Icons.edit_rounded : Icons.save_rounded,
+                    color: Colors.white,
+                    size: 20,
                   ),
+                  backgroundColor: primaryColor,
+                  borderRadius: 16,
+                  height: 55,
+                  onPressed: () async {
+                    if (isEdit) {
+                      await controller
+                          .updateCustomer(customer!['id'].toString());
+                    } else {
+                      await controller.addCustomer();
+                    }
+                  },
                 ),
               ),
               const SizedBox(height: 40),

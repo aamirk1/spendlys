@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/services/auth_service.dart';
 import 'package:spendly/core/services/api_service.dart';
@@ -632,23 +633,14 @@ class CreateInvoiceView extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 32),
-                            SizedBox(
-                              width: double.infinity,
+                            CustomButton(
+                              text: "GENERATE INVOICE",
+                              isLoading: controller.isLoading.value,
+                              backgroundColor: primaryColor,
+                              borderRadius: 14,
                               height: 52,
-                              child: ElevatedButton(
-                                onPressed: controller.isLoading.value ? null : controller.createInvoice,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: primaryColor,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                  elevation: 0,
-                                ),
-                                child: const Text("GENERATE INVOICE",
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 0.5)),
-                              ),
+                              fontSize: 14,
+                              onPressed: controller.createInvoice,
                             ),
                           ],
                         ),
@@ -656,10 +648,6 @@ class CreateInvoiceView extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (controller.isLoading.value)
-                  const Center(
-                      child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(primaryColor))),
               ],
             )),
       ),
@@ -754,7 +742,9 @@ class CreateInvoiceView extends StatelessWidget {
               decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-              child: SingleChildScrollView(
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
                 child: Form(
                   key: k,
                   child: Column(
@@ -874,6 +864,7 @@ class CreateInvoiceView extends StatelessWidget {
                     ],
                   ),
                 ),
+                ),
               ),
             ));
   }
@@ -892,7 +883,9 @@ class CreateInvoiceView extends StatelessWidget {
         decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: Column(
           children: [
             const SizedBox(height: 10),
             Container(
@@ -965,6 +958,7 @@ class CreateInvoiceView extends StatelessWidget {
               }),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -997,16 +991,22 @@ class CreateInvoiceView extends StatelessWidget {
                 TextButton(
                     onPressed: () => Navigator.pop(ctx),
                     child: const Text("Cancel", style: TextStyle(color: Colors.grey))),
-                ElevatedButton(
-                    onPressed: () {
-                      if (nameCtrl.text.isNotEmpty) {
-                        controller.quickAddCustomer(nameCtrl.text.trim(), phoneCtrl.text.trim());
-                        Navigator.pop(ctx);
-                        Navigator.pop(context); // Close picker
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF5F33E1)),
-                    child: const Text("Add", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                CustomButton(
+                  text: "Add",
+                  width: 96,
+                  height: 42,
+                  fontSize: 14,
+                  borderRadius: 10,
+                  backgroundColor: const Color(0xFF5F33E1),
+                  onPressed: () async {
+                    if (nameCtrl.text.isNotEmpty) {
+                      await controller.quickAddCustomer(
+                          nameCtrl.text.trim(), phoneCtrl.text.trim());
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (context.mounted) Navigator.pop(context); // Close picker
+                    }
+                  },
+                ),
               ],
             ));
   }
@@ -1015,10 +1015,14 @@ class CreateInvoiceView extends StatelessWidget {
     const Color primaryColor = Color(0xFF5F33E1);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          child: Column(
           children: [
             const Text("Import from Quotation",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
@@ -1047,6 +1051,7 @@ class CreateInvoiceView extends StatelessWidget {
               }),
             ),
           ],
+          ),
         ),
       ),
     );

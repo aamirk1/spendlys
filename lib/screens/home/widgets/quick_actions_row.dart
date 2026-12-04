@@ -26,9 +26,8 @@ class QuickActionsRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(24),
-        border: isDark
-            ? Border.all(color: Colors.white.withOpacity(0.06))
-            : null,
+        border:
+            isDark ? Border.all(color: Colors.white.withOpacity(0.06)) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.16 : 0.03),
@@ -46,7 +45,8 @@ class QuickActionsRow extends StatelessWidget {
                 icon: Icons.south_west_rounded,
                 label: 'add_income'.tr,
                 color: const Color(0xFF16A34A),
-                bgColor: const Color(0xFF16A34A).withOpacity(isDark ? 0.18 : 0.1),
+                bgColor:
+                    const Color(0xFF16A34A).withOpacity(isDark ? 0.18 : 0.1),
                 onTap: () => Get.toNamed(
                   RoutesName.incomeExpenseHome,
                   arguments: {'initialIndex': 0},
@@ -68,11 +68,12 @@ class QuickActionsRow extends StatelessWidget {
               _quickActionButton(
                 context: context,
                 icon: Icons.add_card_rounded,
-                label: 'add_loan'.tr,
+                label: 'loan'.tr,
                 color: const Color(0xFF0284C7),
-                bgColor: const Color(0xFF0284C7).withOpacity(isDark ? 0.18 : 0.1),
+                bgColor:
+                    const Color(0xFF0284C7).withOpacity(isDark ? 0.18 : 0.1),
                 onTap: () => Get.toNamed(
-                  RoutesName.addLoanScreen,
+                  RoutesName.addLendBorrowView,
                   arguments: resolvedUser,
                 ),
               ),
@@ -101,7 +102,8 @@ class QuickActionsRow extends StatelessWidget {
                 icon: Icons.account_balance_wallet_rounded,
                 label: 'all_income'.tr,
                 color: const Color(0xFF059669),
-                bgColor: const Color(0xFF059669).withOpacity(isDark ? 0.18 : 0.1),
+                bgColor:
+                    const Color(0xFF059669).withOpacity(isDark ? 0.18 : 0.1),
                 onTap: () => Get.toNamed(RoutesName.viewAllIncome),
               ),
               _quickActionDivider(isDark),
@@ -110,7 +112,8 @@ class QuickActionsRow extends StatelessWidget {
                 icon: Icons.receipt_rounded,
                 label: 'all_expense'.tr,
                 color: const Color(0xFFF97316),
-                bgColor: const Color(0xFFF97316).withOpacity(isDark ? 0.18 : 0.1),
+                bgColor:
+                    const Color(0xFFF97316).withOpacity(isDark ? 0.18 : 0.1),
                 onTap: () => Get.toNamed(RoutesName.viewAllExpenses),
               ),
               _quickActionDivider(isDark),
@@ -119,7 +122,8 @@ class QuickActionsRow extends StatelessWidget {
                 icon: Icons.storefront_rounded,
                 label: 'business_center'.tr,
                 color: const Color(0xFF5F33E1),
-                bgColor: const Color(0xFF5F33E1).withOpacity(isDark ? 0.18 : 0.1),
+                bgColor:
+                    const Color(0xFF5F33E1).withOpacity(isDark ? 0.18 : 0.1),
                 onTap: () {
                   if (onSwitchTab != null) {
                     onSwitchTab!(1);

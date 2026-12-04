@@ -335,7 +335,9 @@ class UserInfoSection extends StatelessWidget {
           color: Theme.of(Get.context!).scaffoldBackgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        child: Column(
+        child: SafeArea(
+          top: false,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -382,6 +384,7 @@ class UserInfoSection extends StatelessWidget {
             ),
             const SizedBox(height: 20),
           ],
+          ),
         ),
       ),
     );

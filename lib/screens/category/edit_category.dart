@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:get/get.dart';
 import 'package:spendly/controllers/categoryController.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/utils/colors.dart';
 import 'package:spendly/screens/auth/components/my_text_field.dart';
 
@@ -65,12 +66,13 @@ class EditCategoryScreen extends StatelessWidget {
             ),
             SizedBox(height: 20),
             Center(
-              child: ElevatedButton(
-                onPressed: () {
-                  controller.editCategory(categoryId);
-                  Get.back(); // Navigate back after editing
+              child: CustomButton(
+                text: 'Save Changes',
+                height: 50,
+                onPressed: () async {
+                  await controller.editCategory(categoryId);
+                  Get.back();
                 },
-                child: Text('Save Changes'),
               ),
             ),
           ],

@@ -572,8 +572,11 @@ class CustomerDetailView extends StatelessWidget {
           BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 15, offset: const Offset(0, -4))
         ],
       ),
-      padding: const EdgeInsets.all(16),
-      child: Row(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
         children: [
           Expanded(
             child: OutlinedButton.icon(
@@ -603,6 +606,8 @@ class CustomerDetailView extends StatelessWidget {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

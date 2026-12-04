@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:spendly/models/myuser.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/core/network/api_client.dart';
 import 'package:spendly/core/network/api_constants.dart';
@@ -224,183 +225,162 @@ class SignUpController extends GetxController {
             ),
           ],
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 50,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(10),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 30),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF00B2E7).withOpacity(0.1),
-                  shape: BoxShape.circle,
+                const SizedBox(height: 30),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00B2E7).withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.vpn_key_rounded,
+                    size: 40,
+                    color: Color(0xFF00B2E7),
+                  ),
                 ),
-                child: const Icon(
-                  Icons.vpn_key_rounded,
-                  size: 40,
-                  color: Color(0xFF00B2E7),
+                const SizedBox(height: 24),
+                const Text(
+                  'Verification Code',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'Verification Code',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                    children: [
-                      const TextSpan(
-                          text: 'Please enter the 6-digit code sent to\n'),
-                      TextSpan(
-                        text: formattedPhone,
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          fontWeight: FontWeight.bold,
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 15,
+                        height: 1.5,
+                      ),
+                      children: [
+                        const TextSpan(
+                            text: 'Please enter the 6-digit code sent to\n'),
+                        TextSpan(
+                          text: formattedPhone,
+                          style: const TextStyle(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 40),
+                Pinput(
+                  length: 6,
+                  controller: otpController,
+                  defaultPinTheme: defaultPinTheme,
+                  focusedPinTheme: focusedPinTheme,
+                  submittedPinTheme: submittedPinTheme,
+                  autofocus: true,
+                  hapticFeedbackType: HapticFeedbackType.lightImpact,
+                  onCompleted: (pin) {
+                    verifyMobileOtp(verificationId, pin);
+                  },
+                  cursor: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 9),
+                        width: 22,
+                        height: 1,
+                        color: const Color(0xFF00B2E7),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 40),
-              Pinput(
-                length: 6,
-                controller: otpController,
-                defaultPinTheme: defaultPinTheme,
-                focusedPinTheme: focusedPinTheme,
-                submittedPinTheme: submittedPinTheme,
-                autofocus: true,
-                hapticFeedbackType: HapticFeedbackType.lightImpact,
-                onCompleted: (pin) {
-                  verifyMobileOtp(verificationId, pin);
-                },
-                cursor: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 9),
-                      width: 22,
-                      height: 1,
-                      color: const Color(0xFF00B2E7),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 40),
-              Obx(() => Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        canResend.value
-                            ? "Didn't receive the code? "
-                            : "Resend code in ",
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 14,
-                        ),
-                      ),
-                      if (!canResend.value)
+                const SizedBox(height: 40),
+                Obx(() => Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                         Text(
-                          "${resendAfter.value}s",
-                          style: const TextStyle(
-                            color: Color(0xFF00B2E7),
-                            fontWeight: FontWeight.bold,
+                          canResend.value
+                              ? "Didn't receive the code? "
+                              : "Resend code in ",
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
                             fontSize: 14,
                           ),
                         ),
-                      if (canResend.value)
-                        GestureDetector(
-                          onTap: () {
-                            resendOtp(formattedPhone);
-                          },
-                          child: const Text(
-                            "Resend",
-                            style: TextStyle(
+                        if (!canResend.value)
+                          Text(
+                            "${resendAfter.value}s",
+                            style: const TextStyle(
                               color: Color(0xFF00B2E7),
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
-                              decoration: TextDecoration.underline,
                             ),
                           ),
-                        ),
-                    ],
-                  )),
-              const SizedBox(height: 24),
-              Obx(() => SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: signUpRequired.value
-                          ? null
-                          : () {
-                              if (otpController.text.length == 6) {
-                                verifyMobileOtp(
-                                    verificationId, otpController.text);
-                              } else {
-                                Utils.showSnackbar(
-                                    'Error', 'Please enter a 6-digit OTP');
-                              }
+                        if (canResend.value)
+                          GestureDetector(
+                            onTap: () {
+                              resendOtp(formattedPhone);
                             },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: signUpRequired.value
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              'Verify & Proceed',
+                            child: const Text(
+                              "Resend",
                               style: TextStyle(
-                                fontSize: 18,
+                                color: Color(0xFF00B2E7),
                                 fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                decoration: TextDecoration.underline,
                               ),
                             ),
+                          ),
+                      ],
+                    )),
+                const SizedBox(height: 24),
+                Obx(() => CustomButton(
+                      text: 'Verify & Proceed',
+                      isLoading: signUpRequired.value,
+                      height: 56,
+                      fontSize: 18,
+                      borderRadius: 16,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      onPressed: () async {
+                        if (otpController.text.length == 6) {
+                          await verifyMobileOtp(
+                              verificationId, otpController.text);
+                        } else {
+                          Utils.showSnackbar(
+                              'Error', 'Please enter a 6-digit OTP');
+                        }
+                      },
+                    )),
+                const SizedBox(height: 20),
+                TextButton(
+                  onPressed: () => Get.back(),
+                  child: Text(
+                    'Change Number',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w600,
                     ),
-                  )),
-              const SizedBox(height: 20),
-              TextButton(
-                onPressed: () => Get.back(),
-                child: Text(
-                  'Change Number',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-            ],
+                const SizedBox(height: 10),
+              ],
+            ),
           ),
         ),
       ),
@@ -438,9 +418,9 @@ class SignUpController extends GetxController {
     try {
       String deviceInfo = await getDeviceInfo();
       String? fcmToken = await getFcmToken().timeout(
-            const Duration(seconds: 10),
-            onTimeout: () => null,
-          );
+        const Duration(seconds: 10),
+        onTimeout: () => null,
+      );
 
       final response = await _apiClient.post(
         ApiConstants.syncUser,

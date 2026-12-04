@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/controllers/expenseController.dart';
+import 'package:spendly/widgets/edit_transaction_sheet.dart';
 
 class CategorywiseViewAllExpense extends StatelessWidget {
   CategorywiseViewAllExpense({super.key});
@@ -58,7 +59,8 @@ class CategorywiseViewAllExpense extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(description),
-                    Text(DateFormat('dd/MM/yyyy hh:mm a').format(date)),
+                    Text(
+                        "${DateFormat('dd/MM/yyyy hh:mm a').format(date)} • ${expense['payment_mode'] ?? 'Cash'}"),
                   ],
                 ),
                 trailing: Row(
@@ -84,52 +86,15 @@ class CategorywiseViewAllExpense extends StatelessWidget {
 
   // ✅ EDIT EXPENSE FUNCTION
   void _editExpense(BuildContext context, Map<String, dynamic> expense) {
-    TextEditingController amountController =
-        TextEditingController(text: expense['amount'].toString());
-    TextEditingController descriptionController =
-        TextEditingController(text: expense['description']);
-    String selectedCategory = expense['category'];
-
-    Get.defaultDialog(
-      title: "Edit Expense",
-      content: Column(
-        children: [
-          TextField(
-            controller: amountController,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: "Amount"),
-          ),
-          TextField(
-            controller: descriptionController,
-            decoration: const InputDecoration(labelText: "Description"),
-          ),
-          DropdownButtonFormField(
-            initialValue: selectedCategory,
-            items: expenseController.expenseCategories.map((category) {
-              return DropdownMenuItem(
-                value: category['name'],
-                child: Text(category['name']),
-              );
-            }).toList(),
-            onChanged: (value) {
-              selectedCategory = value as String;
-            },
-            decoration: const InputDecoration(labelText: "Category"),
-          ),
-        ],
-      ),
-      textConfirm: "Save",
-      textCancel: "Cancel",
-      confirmTextColor: Colors.white,
-      onConfirm: () {
-        expenseController.updateExpense(expense['id'], {
-          'amount': double.parse(amountController.text.trim()),
-          'description': descriptionController.text.trim(),
-          'category': selectedCategory,
-          'date': (expense['date'] as DateTime).toIso8601String(),
-        });
-        Get.back();
-      },
+    showEditTransactionSheet(
+      context: context,
+      transaction: expense,
+      isExpense: true,
+      sortedCategories: expenseController.sortedExpenseCategories,
+      categoryUsageCounts: expenseController.categoryUsageCounts,
+      paymentModes: expenseController.paymentModes,
+      onSave: (id, updatedData) =>
+          expenseController.updateExpense(id, updatedData),
     );
   }
 

@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:spendly/controllers/expenseController.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/screens/auth/components/my_text_field.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
@@ -15,44 +15,94 @@ class AddExpense extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
           child: Column(
             children: [
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
+                      color: theme.cardColor,
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
+                          color: Colors.black.withValues(alpha: 0.03),
                           blurRadius: 15,
                           offset: const Offset(0, 4),
                         ),
                       ],
-                      border: Border.all(color: Colors.grey.shade100),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.grey.shade100,
+                      ),
                     ),
                     child: Form(
                       key: controller.formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Align(
+                          Stack(
                             alignment: Alignment.center,
-                            child: Text(
-                              "Enter Amount",
-                              style: TextStyle(
-                                  color: Colors.grey,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold),
-                            ),
+                            children: [
+                              const Center(
+                                child: Text(
+                                  "Enter Amount",
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () => Get.toNamed(
+                                      RoutesName.viewAllExpenses),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.redAccent
+                                          .withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'view_all'.tr,
+                                          style: const TextStyle(
+                                            color: Colors.redAccent,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        const Icon(
+                                          Icons.arrow_forward_ios_rounded,
+                                          size: 10,
+                                          color: Colors.redAccent,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Align(
@@ -65,7 +115,7 @@ class AddExpense extends StatelessWidget {
                                         decimal: true),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 34,
+                                  fontSize: 32,
                                   fontWeight: FontWeight.bold,
                                   color: Color(0xFFE53935),
                                 ),
@@ -73,8 +123,8 @@ class AddExpense extends StatelessWidget {
                                   hintText: "₹ 0.00",
                                   hintStyle: TextStyle(
                                     color: const Color(0xFFE53935)
-                                        .withOpacity(0.25),
-                                    fontSize: 34,
+                                        .withValues(alpha: 0.25),
+                                    fontSize: 32,
                                     fontWeight: FontWeight.bold,
                                   ),
                                   border: InputBorder.none,
@@ -83,7 +133,7 @@ class AddExpense extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text(
                             "Category",
                             style: TextStyle(
@@ -94,9 +144,9 @@ class AddExpense extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           _buildCategorySelector(context),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           _buildPaymentModeSelector(context),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Obx(() => EntryDateSelector(
                                 label: 'Expense Date',
                                 selectedDate: controller.selectedDate.value,
@@ -105,7 +155,7 @@ class AddExpense extends StatelessWidget {
                                 onDateChanged: (d) =>
                                     controller.selectedDate.value = d,
                               )),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text(
                             "Description",
                             style: TextStyle(
@@ -131,73 +181,25 @@ class AddExpense extends StatelessWidget {
                                   return null;
                                 },
                               )),
-                          const SizedBox(height: 20),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: PressableScale(
-                              onTap: () async {
-                                if (controller.formKey.currentState!
-                                    .validate()) {
-                                  await controller.addExpense();
-                                }
-                              },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.redAccent,
-                                  borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.redAccent.withOpacity(0.2),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  'save_expense'.tr,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8.0, top: 4.0),
-                child: TextButton(
-                  onPressed: () => Get.toNamed(RoutesName.viewAllExpenses),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'view_all'.tr,
-                        style: const TextStyle(
-                          color: Colors.redAccent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 12,
-                        color: Colors.redAccent,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const SizedBox(height: 12),
+              Obx(() => CustomButton(
+                    text: 'save_expense'.tr,
+                    isLoading: controller.isLoading.value,
+                    backgroundColor: Colors.redAccent,
+                    borderRadius: 16,
+                    height: 52,
+                    onPressed: () async {
+                      if (controller.formKey.currentState!.validate()) {
+                        await controller.addExpense();
+                      }
+                    },
+                  )),
             ],
           ),
         ),
@@ -239,19 +241,23 @@ class AddExpense extends StatelessWidget {
               final mode = modes[index];
               return Obx(() {
                 final isSelected = controller.selectedPaymentMode.value == mode;
-                final modeColor =
-                    isSelected ? Colors.redAccent : Colors.grey.shade100;
-                final textColor =
-                    isSelected ? Colors.white : Colors.grey.shade700;
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                final modeColor = isSelected
+                    ? Colors.redAccent
+                    : (isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.grey.shade100);
+                final textColor = isSelected
+                    ? Colors.white
+                    : (isDark ? Colors.grey.shade300 : Colors.grey.shade700);
 
-                IconData modeIcon = Icons.payment;
-                if (mode == 'Cash')
-                  modeIcon = Icons.money;
-                else if (mode == 'Bank Transfer')
-                  modeIcon = Icons.account_balance;
-                else if (mode == 'Credit Card')
-                  modeIcon = Icons.credit_card;
-                else if (mode == 'UPI') modeIcon = Icons.qr_code;
+                final IconData modeIcon = switch (mode) {
+                  'Cash' => Icons.money,
+                  'Bank Transfer' => Icons.account_balance,
+                  'Credit Card' => Icons.credit_card,
+                  'UPI' => Icons.qr_code,
+                  _ => Icons.payment,
+                };
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 8.0),
@@ -268,7 +274,9 @@ class AddExpense extends StatelessWidget {
                         border: Border.all(
                           color: isSelected
                               ? Colors.transparent
-                              : Colors.grey.shade200,
+                              : (isDark
+                                  ? Colors.white.withValues(alpha: 0.12)
+                                  : Colors.grey.shade200),
                         ),
                       ),
                       child: Row(
@@ -277,7 +285,9 @@ class AddExpense extends StatelessWidget {
                               size: 14,
                               color: isSelected
                                   ? Colors.white
-                                  : Colors.grey.shade600),
+                                  : (isDark
+                                      ? Colors.grey.shade400
+                                      : Colors.grey.shade600)),
                           const SizedBox(width: 6),
                           Text(
                             mode,

@@ -8,6 +8,7 @@ import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/services/business_service.dart';
 import 'package:spendly/widgets/app_guide_overlay.dart';
 import 'package:spendly/widgets/business_dialogs.dart';
+import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/utils/utils.dart';
 
 class BusinessHomeController extends GetxController {
@@ -1694,15 +1695,20 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
   void _showCreateQuickSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Quick Create",
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("Quick Create",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             ListTile(
@@ -1753,6 +1759,8 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
               },
             ),
           ],
+            ),
+          ),
         ),
       ),
     );
@@ -1762,15 +1770,20 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
       BuildContext context, BusinessHomeController controller) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Filter Options",
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("Filter Options",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             const Text("Sort By",
@@ -1802,6 +1815,8 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
               ),
             ),
           ],
+            ),
+          ),
         ),
       ),
     );
@@ -1871,19 +1886,20 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
               onPressed: () => Get.back(),
               child:
                   const Text("Cancel", style: TextStyle(color: Colors.grey))),
-          ElevatedButton(
-            onPressed: () {
+          CustomButton(
+            text: "Save",
+            width: 96,
+            height: 42,
+            fontSize: 14,
+            borderRadius: 10,
+            backgroundColor: const Color(0xFF5F33E1),
+            onPressed: () async {
               if (k.currentState!.validate()) {
-                controller.quickAddCustomer(
+                await controller.quickAddCustomer(
                     nameCtrl.text.trim(), phoneCtrl.text.trim());
                 Get.back();
               }
             },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5F33E1)),
-            child: const Text("Save",
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -1900,13 +1916,17 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            const Text("Select Unpaid Invoice",
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const Text("Select Unpaid Invoice",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Expanded(
@@ -1936,6 +1956,7 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -2019,10 +2040,16 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
               onPressed: () => Get.back(),
               child:
                   const Text("Cancel", style: TextStyle(color: Colors.grey))),
-          ElevatedButton(
-            onPressed: () {
+          CustomButton(
+            text: "Save",
+            width: 96,
+            height: 42,
+            fontSize: 14,
+            borderRadius: 10,
+            backgroundColor: const Color(0xFF5F33E1),
+            onPressed: () async {
               if (k.currentState!.validate()) {
-                controller.recordInvoicePayment(
+                await controller.recordInvoicePayment(
                     inv['id'].toString(),
                     double.parse(tAmount.text),
                     selectedMethod,
@@ -2030,11 +2057,6 @@ class BusinessHomeViewState extends State<BusinessHomeView> {
                 Get.back();
               }
             },
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5F33E1)),
-            child: const Text("Save",
-                style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
