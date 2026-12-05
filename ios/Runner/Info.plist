@@ -4,6 +4,10 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>We need camera access to scan product barcodes and QR codes.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>We need microphone access so you can speak to add expenses, income, loans, or search entries.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>We use speech recognition to convert your spoken words into expenses, income, loans, and search queries.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

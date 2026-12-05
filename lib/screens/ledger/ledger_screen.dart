@@ -17,6 +17,7 @@ import 'package:spendly/widgets/animated_calendar_picker.dart';
 import 'package:spendly/widgets/app_guide_overlay.dart';
 import 'package:spendly/widgets/edit_transaction_sheet.dart';
 import 'package:spendly/widgets/premium_dialogs.dart';
+import 'package:spendly/widgets/voice_search_mic_button.dart';
 
 class LedgerScreen extends StatefulWidget {
   final MyUser myUser;
@@ -29,9 +30,32 @@ class LedgerScreen extends StatefulWidget {
 
 class LedgerScreenState extends State<LedgerScreen> {
   final LedgerController controller = Get.put(LedgerController());
+  late final TextEditingController _searchController;
+  Worker? _searchSyncWorker;
   final GlobalKey _typeSelectorKey = GlobalKey();
   final GlobalKey _filterKey = GlobalKey();
   final GlobalKey _pdfKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(text: controller.searchQuery.value);
+    _searchSyncWorker = ever<String>(controller.searchQuery, (val) {
+      if (_searchController.text != val) {
+        _searchController.text = val;
+        _searchController.selection = TextSelection.fromPosition(
+          TextPosition(offset: val.length),
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchSyncWorker?.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void showGuideIfFirstTime() {
     AppGuideTour.showIfFirstTime(
@@ -128,13 +152,39 @@ class LedgerScreenState extends State<LedgerScreen> {
             Obx(() => _buildSummaryBanner(controller, isDark)),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-              child: CupertinoSearchTextField(
-                placeholder: "Search name, invoice, category, mode...",
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontSize: 13.5,
-                ),
-                onChanged: (v) => controller.searchQuery.value = v,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CupertinoSearchTextField(
+                      controller: _searchController,
+                      placeholder: "Search name, invoice, category, mode...",
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 13.5,
+                      ),
+                      onChanged: (v) => controller.searchQuery.value = v,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: theme.cardColor,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.grey.shade200,
+                      ),
+                    ),
+                    child: VoiceSearchMicButton(
+                      hintTitle: 'Speak to Search Ledger',
+                      onSearchText: (text) {
+                        _searchController.text = text;
+                        controller.searchQuery.value = text;
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
             Obx(() => _buildStatusFilterBar(controller, isDark)),

@@ -307,12 +307,12 @@ class LoanController extends GetxController {
   }
 
   /// Add a new loan
-  Future<void> addLoan(Loan loan) async {
+  Future<bool> addLoan(Loan loan, {bool navigateAfterSave = true}) async {
     final userId = Get.find<AuthService>().currentUserId;
     if (userId == null) {
       errorMsg.value = 'User not logged in';
       Utils.showSnackbar('Error', errorMsg.value ?? 'Unknown error occurred');
-      return;
+      return false;
     }
 
     isLoading.value = true;
@@ -330,7 +330,7 @@ class LoanController extends GetxController {
         'payment_mode': loan.paymentMode,
         'reason': loan.reason,
         'expected_return_date': loan.expectedReturnDate?.toIso8601String(),
-        'date': DateTime.now().toIso8601String(),
+        'date': loan.date.toIso8601String(),
         'paid_amount': loan.paidAmount.value,
         'status': loan.status.value,
         'payment_history': loan.serializedPaymentHistory(),
@@ -347,7 +347,9 @@ class LoanController extends GetxController {
                 : 'Loan added successfully!',
             isError: false);
         fetchLoans(forceRefresh: true); // Refresh list
-        Get.offAllNamed(RoutesName.homeView, arguments: {'index': 2});
+        if (navigateAfterSave) {
+          Get.offAllNamed(RoutesName.homeView, arguments: {'index': 2});
+        }
 
         // ── Local push notification + due-date reminders ─────────────────
         if (!isOffline && loan.expectedReturnDate != null) {
@@ -362,12 +364,15 @@ class LoanController extends GetxController {
             );
           } catch (_) {}
         }
+        return true;
       } else {
         Utils.showSnackbar('Error', 'Failed to add loan: ${response.body}');
+        return false;
       }
     } catch (e) {
       errorMsg.value = 'Error adding loan: $e';
       Utils.showSnackbar('Error', errorMsg.value ?? 'Unknown error occurred');
+      return false;
     } finally {
       isLoading.value = false;
     }

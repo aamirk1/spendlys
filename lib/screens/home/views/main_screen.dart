@@ -17,6 +17,7 @@ import 'package:spendly/screens/home/widgets/pressable_scale.dart';
 import 'package:spendly/screens/home/widgets/quick_actions_row.dart';
 import 'package:spendly/screens/home/widgets/recent_transactions_list.dart';
 import 'package:spendly/widgets/app_guide_overlay.dart';
+import 'package:spendly/widgets/voice_assistant_sheet.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({
@@ -169,8 +170,14 @@ class MainScreenState extends State<MainScreen> {
                   HomeAppBar(
                     myUser: widget.myUser,
                     onShowGuide: showGuide,
+                    onVoiceTap: () => VoiceAssistantSheet.show(
+                      context,
+                      onSwitchTab: widget.onSwitchTab,
+                    ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  _buildVoiceAssistantBanner(context),
+                  const SizedBox(height: 16),
                   BalanceCard(key: _balanceKey),
                   const SizedBox(height: 20),
                   QuickActionsRow(
@@ -198,6 +205,79 @@ class MainScreenState extends State<MainScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVoiceAssistantBanner(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return PressableScale(
+      onTap: () => VoiceAssistantSheet.show(
+        context,
+        onSwitchTab: widget.onSwitchTab,
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: const Color(0xFF5F33E1).withValues(alpha: isDark ? 0.35 : 0.18),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF5F33E1).withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [Color(0xFF5F33E1), Color(0xFF1E60E6)],
+                ),
+              ),
+              child: const Icon(Icons.mic_rounded, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Bolkar Entry & Search',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).textTheme.titleMedium?.color,
+                    ),
+                  ),
+                  Text(
+                    'Speak: "200 chai", "Raju ko 500 udhar", or ask balance',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.graphic_eq_rounded,
+              color: const Color(0xFF5F33E1).withValues(alpha: 0.85),
+              size: 20,
+            ),
+          ],
         ),
       ),
     );

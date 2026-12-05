@@ -8,6 +8,7 @@ import 'package:spendly/utils/colors.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/widgets/edit_transaction_sheet.dart';
+import 'package:spendly/widgets/voice_search_mic_button.dart';
 
 class ViewAllIncome extends StatefulWidget {
   const ViewAllIncome({super.key});
@@ -495,6 +496,13 @@ class _ViewAllIncomeState extends State<ViewAllIncome>
                       TextStyle(color: Colors.grey.shade400, fontSize: 13),
                   prefixIcon: Icon(Icons.search_rounded,
                       color: Colors.grey.shade400, size: 18),
+                  suffixIcon: VoiceSearchMicButton(
+                    hintTitle: 'Speak to Search Incomes',
+                    onSearchText: (text) {
+                      searchController.text = text;
+                      searchQuery.value = text;
+                    },
+                  ),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),

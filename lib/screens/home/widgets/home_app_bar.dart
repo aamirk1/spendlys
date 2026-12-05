@@ -5,16 +5,19 @@ import 'package:intl/intl.dart';
 import 'package:spendly/models/myuser.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/core/services/notification_service.dart';
+import 'package:spendly/widgets/voice_assistant_sheet.dart';
 import 'pressable_scale.dart';
 
 class HomeAppBar extends StatelessWidget {
   final MyUser myUser;
   final VoidCallback? onShowGuide;
+  final VoidCallback? onVoiceTap;
 
   const HomeAppBar({
     super.key,
     required this.myUser,
     this.onShowGuide,
+    this.onVoiceTap,
   });
 
   String getGreeting() {
@@ -111,6 +114,32 @@ class HomeAppBar extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Tooltip(
+              message: 'Voice Assistant',
+              child: PressableScale(
+                onTap: onVoiceTap ?? () => VoiceAssistantSheet.show(context),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: buttonBg,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      )
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.mic_rounded,
+                    color: Color(0xFF5F33E1),
+                    size: 22,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             if (onShowGuide != null) ...[
               Tooltip(
                 message: 'Screen Guide',
@@ -188,26 +217,26 @@ class HomeAppBar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            PressableScale(
-              onTap: () => Get.toNamed(RoutesName.chatListView),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: buttonBg,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    )
-                  ],
-                ),
-                child: Icon(CupertinoIcons.chat_bubble_2,
-                    color: Colors.indigo.shade400, size: 24),
-              ),
-            ),
+            // const SizedBox(width: 8),
+            // PressableScale(
+            //   onTap: () => Get.toNamed(RoutesName.chatListView),
+            //   child: Container(
+            //     padding: const EdgeInsets.all(8),
+            //     decoration: BoxDecoration(
+            //       color: buttonBg,
+            //       shape: BoxShape.circle,
+            //       boxShadow: [
+            //         BoxShadow(
+            //           color: Colors.black.withOpacity(0.04),
+            //           blurRadius: 8,
+            //           offset: const Offset(0, 4),
+            //         )
+            //       ],
+            //     ),
+            //     child: Icon(CupertinoIcons.chat_bubble_2,
+            //         color: Colors.indigo.shade400, size: 24),
+            //   ),
+            // ),
           ],
         )
       ],

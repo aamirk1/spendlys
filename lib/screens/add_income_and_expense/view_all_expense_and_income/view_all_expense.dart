@@ -7,6 +7,7 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:spendly/screens/home/widgets/pressable_scale.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/widgets/edit_transaction_sheet.dart';
+import 'package:spendly/widgets/voice_search_mic_button.dart';
 
 class ViewAllExpense extends StatefulWidget {
   const ViewAllExpense({super.key});
@@ -507,6 +508,13 @@ class _ViewAllExpenseState extends State<ViewAllExpense>
                       TextStyle(color: Colors.grey.shade400, fontSize: 13),
                   prefixIcon: Icon(Icons.search_rounded,
                       color: Colors.grey.shade400, size: 18),
+                  suffixIcon: VoiceSearchMicButton(
+                    hintTitle: 'Speak to Search Expenses',
+                    onSearchText: (text) {
+                      searchController.text = text;
+                      searchQuery.value = text;
+                    },
+                  ),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),

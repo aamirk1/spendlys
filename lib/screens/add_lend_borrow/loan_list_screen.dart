@@ -12,6 +12,7 @@ import 'add_loan_screen.dart';
 import 'package:spendly/res/routes/routes_name.dart';
 import 'package:spendly/res/components/custom_button.dart';
 import 'package:spendly/models/loan_modal.dart';
+import 'package:spendly/widgets/voice_search_mic_button.dart';
 
 class LoansScreen extends StatefulWidget {
   final MyUser myUser;
@@ -479,6 +480,13 @@ class _LoansScreenState extends State<LoansScreen>
                       TextStyle(color: Colors.grey.shade400, fontSize: 13),
                   prefixIcon: Icon(Icons.search_rounded,
                       color: Colors.grey.shade400, size: 18),
+                  suffixIcon: VoiceSearchMicButton(
+                    hintTitle: 'Speak to Search Loans',
+                    onSearchText: (text) {
+                      searchController.text = text;
+                      searchQuery.value = text;
+                    },
+                  ),
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:spendly/core/services/network_service.dart';
+import 'package:spendly/core/services/voice_assistant_service.dart';
 import 'package:spendly/core/network/api_client.dart';
 import 'package:spendly/core/network/api_constants.dart';
 import 'package:spendly/core/storage/secure_storage_service.dart';
@@ -21,6 +22,7 @@ class InitialBinding extends Bindings {
         ApiClient(baseUrl: ApiConstants.baseUrl, secureStorage: secureStorage),
         permanent: true);
     Get.put(NetworkService(), permanent: true);
+    Get.put(VoiceAssistantService(), permanent: true);
 
     // 2. State Management (Controllers)
     Get.put(LocalizationController(), permanent: true);

@@ -257,12 +257,6 @@ class ExpenseController extends GetxController {
 
   // Add a new expense
   Future<void> addExpense() async {
-    final userId = Get.find<AuthService>().currentUserId;
-    if (userId == null) {
-      Utils.showSnackbar('Error', 'User not logged in.');
-      return;
-    }
-
     final amountStr = amountController.text.trim();
     if (amountStr.isEmpty) {
       Utils.showSnackbar('Error', 'Please enter an amount.');
@@ -280,27 +274,64 @@ class ExpenseController extends GetxController {
       return;
     }
 
+    final saved = await saveExpenseEntry(
+      amount: amount,
+      category: selectedCategory.value,
+      description: descriptionController.text.trim(),
+      paymentMode: selectedPaymentMode.value,
+      date: selectedDate.value,
+    );
+
+    if (saved) {
+      amountController.clear();
+      descriptionController.clear();
+      selectedCategory.value = '';
+      selectedDate.value = DateTime.now();
+    }
+  }
+
+  /// Programmatic expense creation shared by form UI and voice assistant.
+  Future<bool> saveExpenseEntry({
+    required double amount,
+    required String category,
+    String description = '',
+    String paymentMode = 'Cash',
+    DateTime? date,
+  }) async {
+    final userId = Get.find<AuthService>().currentUserId;
+    if (userId == null) {
+      Utils.showSnackbar('Error', 'User not logged in.');
+      return false;
+    }
+
+    if (amount <= 0) {
+      Utils.showSnackbar('Error', 'Please enter a valid amount.');
+      return false;
+    }
+
+    final effectiveCategory = category.trim().isEmpty ? 'Other' : category.trim();
+    final effectiveDate = date ?? DateTime.now();
+
     isLoading.value = true;
 
     try {
       final response = await ApiService.post('/transactions/', body: {
         'user_id': userId,
         'amount': amount,
-        'description': descriptionController.text.trim(),
-        'category': selectedCategory.value,
+        'description': description.trim(),
+        'category': effectiveCategory,
         'type': 'expense',
-        'payment_mode': selectedPaymentMode.value,
-        'date': selectedDate.value.toIso8601String(),
+        'payment_mode': paymentMode,
+        'date': effectiveDate.toIso8601String(),
       });
 
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 202) {
-        final usedCategory = selectedCategory.value;
         CategoryUsageHelper.recordUsage(
           baseStorageKey: 'expense_category_usage',
           userId: userId,
-          category: usedCategory,
+          category: effectiveCategory,
           transactions: expensesList,
         );
         _usageVersion.value++;
@@ -311,16 +342,15 @@ class ExpenseController extends GetxController {
                 ? 'Expense added offline. Will sync when online.'
                 : 'Expense added successfully!',
             isError: false);
-        amountController.clear();
-        descriptionController.clear();
-        selectedCategory.value = '';
-        selectedDate.value = DateTime.now();
         fetchExpenses(forceRefresh: true); // Refresh list
+        return true;
       } else {
         Utils.showSnackbar('Error', 'Failed to add expense: ${response.body}');
+        return false;
       }
     } catch (e) {
       Utils.showSnackbar('Error', 'Failed to add expense: $e');
+      return false;
     } finally {
       isLoading.value = false;
     }
